@@ -4,7 +4,7 @@ import {processCalendarVote} from '@/lib/calendar-votes';
 import {processVote,isCalendarVoteId,type VoteValue} from '@/lib/votes';
 import {publicListing} from '@/lib/community';
 import {fixture} from '../../../fixtures/community';
-import {voteFixtureRows,writeFixtureVote} from '../../lib/vote-fixture';
+import {voteFixtureRows,writeFixtureVote,previewCardIds} from '../../lib/vote-fixture';
 
 export async function fixtureVoteAction(actor:string,id:unknown,value:unknown):Promise<VoteResult>{
   try{
@@ -13,7 +13,7 @@ export async function fixtureVoteAction(actor:string,id:unknown,value:unknown):P
       session,listing:async key=>voteFixtureRows.find(row=>row.id===key)??null,
       write:async(row,vote)=>writeFixtureVote(row.id,actor,vote),
     }):await processVote(id,value,{
-      session,listing:async key=>key===voteFixtureRows[1].id?publicListing(fixture({starts_at:voteFixtureRows[1].startsAt,ends_at:voteFixtureRows[1].expiresAt,expires_at:voteFixtureRows[1].expiresAt})):null,
+      session,listing:async key=>key===voteFixtureRows[1].id||previewCardIds.includes(key)?publicListing(fixture({id:key,starts_at:voteFixtureRows[1].startsAt,ends_at:voteFixtureRows[1].expiresAt,expires_at:voteFixtureRows[1].expiresAt})):null,
       write:async(key,vote:VoteValue)=>writeFixtureVote(key,actor,vote),
     });
     return {ok:true,state};

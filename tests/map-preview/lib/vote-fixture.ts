@@ -6,6 +6,7 @@ import type {VoteSnapshot,VoteValue} from '../../../lib/votes';
 
 const startsAt='2099-01-01T15:00:00.000Z',expiresAt='2099-01-01T18:00:00.000Z';
 const sourceUrl='https://events.wlu.ca/fixture-only-vote.html';
+export const previewCardIds=['10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003'];
 export const voteFixtureRows:FeedListing[]=[
   {id:calendarListingId('laurier',sourceUrl,startsAt,expiresAt),title:'Free food',event:'Fixture calendar lunch',category:'Food & drink',location:'Fixture hall',description:'Synthetic calendar fixture',date:'Fixture only',source:'Fixture',sourceUrl,startsAt,expiresAt,pricing:'free',coordinates:null},
   {id:'11111111-1111-4111-8111-111111111111',title:'Free food',event:'Fixture community lunch',category:'Food & drink',location:'Fixture hall',description:'Synthetic community fixture',date:'Fixture only',source:'Fixture',sourceUrl:'https://example.com/test',startsAt,expiresAt,pricing:'free',coordinates:null},

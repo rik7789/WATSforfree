@@ -34,7 +34,38 @@ fine print are preserved. Stated date ranges use Toronto midnight boundaries
 (end date inclusive on source, exclusive next midnight in storage). Unsupported
 or conflicting date wording fails the entire snapshot. Dates remain null if not
 stated; the verification freshness limit still applies. No invented terms,
-images, coupon codes or geocoding are added.
+coupon codes or geocoding are added. Original photos are copied as described below.
+
+## Original deal photos and scheduled updates
+
+Migration `202612300009_sponsor_images.sql` adds content-addressed photo storage
+inside the existing database. The adapter now reads `image` and `imageAlt` from
+only the selected Waterloo offers. The refresh downloads those original JPEG,
+PNG or WebP files from Chef On Call's `/images/student-offers/` directory, checks
+their type and 1.5 MB size limit, and uploads them through a token- and lease-bound
+RPC. It does not make screenshots, generate substitutes or hotlink remote photos.
+Repeated photos are deduplicated. Changed bytes receive a new image URL.
+
+Cards serve copies from `/api/sponsors/chef-on-call/images/{content-hash}`.
+RLS exposes only photos attached to current active offers. Unpublished, expired
+and unhealthy-source assets cannot be newly fetched; public image responses may
+remain cached for up to one hour. Missing images leave readable offer text.
+Image failures never turn into a claimed successful photo upload.
+
+The Vercel configuration defines an authenticated GET to the sponsor refresh route
+daily at 11:15 UTC using `CRON_SECRET`. The existing POST and optional Supabase
+scheduler remain supported. Choose one scheduler. Enable the existing
+`SPONSOR_SYNC_ENABLED` flag and database controls after applying the migration and
+configuring the existing `SPONSOR_DB_TOKEN`. No service-role key, storage bucket
+or additional image provider is needed. The user's request authorizes this
+automatic refresh; live activation still requires access to the project settings.
+
+For a local review, run `npm run sponsor:preview`, then open
+`http://127.0.0.1:3001/legacy-listings?features=true&deals=live`. This copies the
+current selected public photos and offer metadata into an ignored preview folder,
+without touching production. Run the command again to update that local snapshot.
+The local preview is not a production scheduler. The December 30, 2026 verification
+copied both selected Waterloo offer photos successfully.
 
 Live read-only CLI verification succeeded on December 21: the current Waterloo
 campaign produced two purchase-required promotions with December validity.

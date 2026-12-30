@@ -125,4 +125,11 @@ Browser fixtures cover both calendar and community buttons, reloads, separate
 accounts, failed saves and the absence of voting on pay-what-you-can cards.
 Fixtures are isolated from production and use synthetic data and accounts.
 
+The default local listings preview (including `?features=true`) now supplies
+synthetic vote state and its isolated vote action for every eligible sample card.
+Preview votes work without a Supabase connection and persist only in the local
+preview server process. This does not activate production voting. Live missing
+RPCs still require applying migration 008 (and the community foundation for
+community cards) to the application's Supabase project.
+
 ---

@@ -12,8 +12,11 @@ by community listing filters, sorting or dietary tags.
 
 ## Listing controls
 
-Cards and map pins share search, category, campus, date and price filters. Date
-filters use Toronto time. Sort by event time, expiry, name, or distance after
+Cards and map pins share search, category, campus, date and price filters. Map
+pins use food, T-shirt, notebook and calendar icons, with a count badge for shared
+venues. Mixed venues retain each category's icon. Popups use the site's purple
+and amber palette and show event names, dates, offer labels and action links.
+Date filters use Toronto time. Sort by event time, expiry, name, or distance after
 choosing **Use my location**. Location is kept in browser state; it is not placed
 in requests, URLs, local storage or database records. Records with no confirmed
 coordinates sort after known locations when distance sorting is selected.

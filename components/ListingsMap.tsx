@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import type { Listing, ListingCoordinates } from "@/lib/listings";
+import {MAP_CATEGORIES,mapCategory,categoryIcon} from '@/lib/map-category';
 
 interface MappedListing extends Listing {
   coordinates: ListingCoordinates;
@@ -89,47 +90,67 @@ export default function ListingsMap({
       bounds.push([latitude, longitude]);
 
       const popup = document.createElement("div");
-      const heading = document.createElement("strong");
+      popup.className='event-map-card';
+      const heading = document.createElement("h3");
+      heading.className='event-map-location';
       heading.textContent = group[0].location;
       popup.append(heading);
 
       for (const listing of group) {
-        const item = document.createElement("p");
-        item.className = "my-2";
+        const item = document.createElement("div");
+        item.className = "event-map-item";
+        const category=mapCategory(listing.category);
+        const badge=document.createElement('span');
+        badge.className=`event-map-category event-map-category-${category}`;
+        badge.innerHTML=categoryIcon(category);
+        badge.append(document.createTextNode(MAP_CATEGORIES[category].label));
+        item.append(badge);
         const title = document.createElement("strong");
+        title.className='event-map-title';
         title.textContent = listing.event;
         item.append(title);
+        const date=document.createElement('p');
+        date.className='event-map-date';date.textContent=listing.date;item.append(date);
+        const description=document.createElement('p');
+        description.className='event-map-description';description.textContent=listing.title;item.append(description);
+        const actions=document.createElement('div');actions.className='event-map-actions';
 
         if (listing.sourceUrl) {
           const details = document.createElement("a");
           details.href = listing.sourceUrl;
           details.target = "_blank";
           details.rel = "noopener noreferrer";
-          details.className = "mt-1 block underline";
+          details.className = "event-map-primary";
           details.textContent = "Event details";
-          item.append(details);
+          actions.append(details);
         }
 
         const directions = document.createElement("a");
         directions.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(listing.location)}`;
         directions.target = "_blank";
         directions.rel = "noopener noreferrer";
-        directions.className = "mt-1 block text-amber-700 underline";
+        directions.className = "event-map-directions";
         directions.textContent = "Open in Google Maps";
-        item.append(directions);
+        actions.append(directions);
+        item.append(actions);
         popup.append(item);
       }
 
+      const categories=[...new Set(group.map(listing=>mapCategory(listing.category)))];
+      const label=categories.map(category=>MAP_CATEGORIES[category].label).join(', ');
       leaflet
         .marker([latitude, longitude], {
+          title:`${label}: ${group.length} ${group.length===1?'listing':'listings'}`,
+          alt:`${label}: ${group.length} ${group.length===1?'listing':'listings'}`,
           icon: leaflet.divIcon({
-            className: "listing-map-pin",
-            html: `<span>${group.length}</span>`,
-            iconSize: [34, 34],
-            iconAnchor: [17, 17],
+            className: `listing-map-pin listing-map-pin-${categories[0]}`,
+            html: `<div class="listing-map-pin-body">${categories.map(category=>`<span class="listing-map-symbol">${categoryIcon(category)}</span>`).join('')}${group.length>1?`<b class="listing-map-count">${group.length}</b>`:''}</div>`,
+            iconSize: [44+Math.max(0,categories.length-1)*20, 44],
+            iconAnchor: [22+Math.max(0,categories.length-1)*10, 44],
+            popupAnchor:[0,-40],
           }),
         })
-        .bindPopup(popup)
+        .bindPopup(popup,{className:'event-map-popup',maxWidth:280,minWidth:220})
         .addTo(markerLayer);
     }
 
@@ -146,7 +167,7 @@ export default function ListingsMap({
           fillColor: "#2563eb",
           fillOpacity: 1,
         })
-        .bindPopup("Your location (only visible in your browser)")
+        .bindPopup("Your location (only visible in your browser)",{className:'event-map-popup'})
         .addTo(markerLayer);
     }
 
@@ -166,6 +187,11 @@ export default function ListingsMap({
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300" aria-label="Map pin categories">
+        {Object.entries(MAP_CATEGORIES).map(([key,value])=><span key={key} className="inline-flex items-center gap-2">
+          <svg className="h-4 w-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={value.path}/></svg>{value.label}
+        </span>)}
+      </div>
       <div
         ref={containerRef}
         className="h-[320px] w-full overflow-hidden rounded-2xl sm:h-[400px]"

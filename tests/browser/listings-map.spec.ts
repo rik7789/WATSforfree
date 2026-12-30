@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('restored listings show a map and update its pins with the card filters',async({page})=>{
+test('restored listings show a map and update its pins with the card filters',async({page},info)=>{
   await page.route('https://*.tile.openstreetmap.org/**',route=>route.fulfill({
     contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ddd"/></svg>',
   }));
@@ -9,6 +9,9 @@ test('restored listings show a map and update its pins with the card filters',as
   await expect(map).toBeVisible();
   await expect(map.locator('.leaflet-tile-loaded').first()).toBeVisible();
   await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
+  await expect(map.getByTitle('Food & drink: 1 listing')).toBeVisible();
+  await expect(map.getByTitle('Supplies: 1 listing')).toBeVisible();
+  await expect(map.locator('.listing-map-pin svg')).toHaveCount(2);
   await expect(page.locator('article')).toHaveCount(2);
   await map.evaluate(node=>node.setAttribute('data-instance','original'));
   await page.getByRole('button',{name:'Food & drink',exact:true}).click();
@@ -16,7 +19,11 @@ test('restored listings show a map and update its pins with the card filters',as
   await expect(page.locator('article')).toHaveCount(1);
   await map.locator('.leaflet-marker-icon').click();
   await expect(map.locator('.leaflet-popup')).toContainText('Fixture coffee break');
+  await expect(map.locator('.event-map-popup')).toBeVisible();
+  await expect(map.locator('.leaflet-popup-content-wrapper')).toHaveCSS('background-color','rgb(24, 9, 62)');
+  await expect(map.locator('.leaflet-popup').getByRole('link',{name:'Event details',exact:true})).toHaveCSS('background-color','rgb(251, 191, 36)');
   await expect(map.locator('.leaflet-popup').getByRole('link',{name:'Event details',exact:true})).toHaveAttribute('href','https://example.com/coffee');
+  await page.screenshot({path:info.outputPath('styled-map-popup.png'),fullPage:true});
   await page.getByRole('button',{name:'All listings',exact:true}).click();
   await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
   await page.getByRole('searchbox',{name:'Search listings',exact:true}).fill('notebooks');
@@ -42,6 +49,7 @@ test('listings retain the logo, sponsor, dietary controls and location sorting',
   await expect.poll(()=>logo.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const sponsor=page.getByRole('region',{name:'Sponsored by Chef On Call',exact:true});
   await expect(sponsor.getByText('Fixture Chef On Call offer',{exact:true})).toBeVisible();
+  await expect(page.getByText('Voting is temporarily unavailable.',{exact:true})).toHaveCount(0);
   const feed=page.getByRole('region',{name:'Free item listings',exact:true});
   const pins=feed.locator('.leaflet-marker-icon');
   await expect(feed.locator('article')).toHaveCount(4);

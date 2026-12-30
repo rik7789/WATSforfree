@@ -62,7 +62,7 @@ Generate independent random secrets using your password manager or secret manage
 | `TYPEFORM_FIELD_MAP` | Optional JSON field mapping, normally `{}`; not a secret. |
 | `TYPEFORM_SUBMISSIONS_ENABLED` | Enables the form link on `/submit` after webhook setup and validation; defaults to `false`. |
 | `IMPORTS_DB_TOKEN` | Authorizes import jobs and listing expiry in Supabase. Store its SHA-256 hex digest in `public.import_control.token_sha256`. |
-| `CRON_SECRET` | Authorizes Vercel's scheduled GET request to `/api/imports/daily`, which refreshes public calendars and optionally runs database imports. Page-driven public feed refresh does not need this key. |
+| `CRON_SECRET` | Authorizes Vercel's scheduled GET requests to `/api/imports/daily` and `/api/sponsors/chef-on-call/refresh`. These refresh calendars, optional database imports, and enabled sponsor offers/photos. Page-driven public feed refresh does not need this key. |
 | `IMPORTS_CRON_SECRET` | Authorizes POST requests to `/api/imports/daily`, for example from the optional Supabase scheduler. If using that scheduler, store the same value in Supabase Vault as `watsforfree_import_cron_secret`. |
 | `IMPORTS_ENABLED` | Enables the import handler; defaults to `false`. Database controls and approved sources must also be configured. |
 | `SPONSOR_DB_TOKEN` | Authorizes Chef On Call sponsor refresh jobs. Store its SHA-256 hex digest in `public.sponsor_control.token_sha256`. |

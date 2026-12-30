@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {SPONSOR_URL,visibleSponsorOffers,type StoredSponsorOffer} from '@/lib/sponsor/public';
 import {eventTime} from '@/lib/community';
+import EventImage from '@/components/EventImage';
 
 export default function SponsorSection({offers,embedded=false}:{offers:StoredSponsorOffer[];embedded?:boolean}){
   const [now,setNow]=useState(()=>Date.now());
@@ -13,6 +14,7 @@ export default function SponsorSection({offers,embedded=false}:{offers:StoredSpo
       <h2 id="sponsor-heading" className="mt-2 text-2xl font-semibold text-white">Sponsored by Chef On Call</h2>
       <p className="mt-3 max-w-prose text-sm leading-relaxed text-slate-300">Student promotions from our sponsor. Purchase requirements and other conditions may apply. These offers are separate from community freebies.</p>
       {visible.length>0&&<div className="mt-6 grid gap-6 sm:grid-cols-2">{visible.map(offer=><article key={offer.id} className="min-w-0 border-t border-amber-300/25 pt-4">
+        {offer.image_id&&<EventImage key={offer.image_id} image={{url:`/api/sponsors/chef-on-call/images/${offer.image_id}`,alt:offer.image_alt??''}} />}
         <h3 className="text-lg font-semibold text-white">{offer.title}</h3>
         <p className="mt-2 text-sm font-medium text-amber-100">{offer.terms}</p>
         <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-300">{offer.conditions}</p>

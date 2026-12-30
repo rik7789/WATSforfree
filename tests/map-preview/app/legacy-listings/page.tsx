@@ -1,16 +1,18 @@
 import ListingsFeed from '@/components/ListingsFeed';
 import type { FeedListing } from '@/lib/listing-feed';
 import type {StoredSponsorOffer} from '@/lib/sponsor/public';
-import {voteFixtureRows,fixtureVoteState} from '../../lib/vote-fixture';
+import {voteFixtureRows,fixtureVoteState,previewCardIds} from '../../lib/vote-fixture';
 import {fixtureVoteAction} from './vote-actions';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
 
 const listings: FeedListing[] = [
   {id:'fixture-food',title:'Fixture coffee',event:'Fixture coffee break',category:'Food',location:'SLC, University of Waterloo',date:'Fixture only',description:'Map integration fixture',source:'Fixture',sourceUrl:'https://example.com/coffee',startsAt:'2099-01-01T05:00:00Z',expiresAt:'2099-01-02T05:00:00Z',coordinates:{latitude:43.4713308,longitude:-80.5454297}},
   {id:'fixture-supplies',title:'Fixture notebooks',event:'Fixture supplies pickup',category:'Supplies',location:'Davis Centre, University of Waterloo',date:'Fixture only',description:'Map integration fixture',source:'Fixture',sourceUrl:null,startsAt:'2099-01-01T05:00:00Z',expiresAt:'2099-01-02T05:00:00Z',coordinates:{latitude:43.4722101,longitude:-80.541051}},
 ];
 
-export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string}>}) {
-  const {expireAt,features,voting,account='alice'}=await searchParams;
+export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string;deals?:string}>}) {
+  const {expireAt,features,voting,account='alice',deals}=await searchParams;
   // Request-time fixture snapshot; the client receives the same timestamp.
   // eslint-disable-next-line react-hooks/purity
   const asOf=Date.now();
@@ -27,8 +29,13 @@ export default async function Preview({searchParams}:{searchParams:Promise<{expi
     ];
     sponsorOffers=[{id:'fixture-sponsor',title:'Fixture Chef On Call offer',terms:'Fixture discount with a purchase.',conditions:'Synthetic sponsor terms.',position:0,valid_from:null,valid_until:time(24),active:true,verified_at:time(-1),verified_until:time(24)}];
   }
+  if(deals==='live'){
+    try{sponsorOffers=JSON.parse(await readFile(resolve(process.cwd(),'tests/map-preview/.sponsor-assets/snapshot.json'),'utf8'));}
+    catch{sponsorOffers=[];}
+  }
+  rows=rows.map(row=>({...row,id:row.id==='fixture-food'?previewCardIds[0]:row.id==='fixture-supplies'?previewCardIds[1]:row.id==='fixture-kosher'?previewCardIds[2]:row.id,pricing:row.pricing??'free'}));
   if(voting==='true')rows=voteFixtureRows;
-  const voteStates=voting==='true'?Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account)])):{};
+  const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account)]));
   return <ListingsFeed email="fixture@example.com" listings={rows} asOf={asOf} sponsorOffers={sponsorOffers} voteStates={voteStates}
-    castVoteAction={voting==='true'?fixtureVoteAction.bind(null,account):undefined} />;
+    castVoteAction={fixtureVoteAction.bind(null,account)} />;
 }

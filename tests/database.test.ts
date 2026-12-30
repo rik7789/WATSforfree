@@ -76,7 +76,7 @@ test('calendar ballots persist in PostgreSQL with private account rows, exact id
     await db.query('delete from auth.users where id=any($1::uuid[])',[[alice,bob]]);
   }
 });
-for(const file of ['listing_visibility.sql','submission_moderation.sql','community_votes.sql','daily_imports.sql','sponsor_offers.sql','review_regressions.sql','listing_expiry.sql']){
+for(const file of ['listing_visibility.sql','submission_moderation.sql','community_votes.sql','daily_imports.sql','sponsor_offers.sql','sponsor_images.sql','review_regressions.sql','listing_expiry.sql']){
   test('PostgreSQL transaction: '+file,async()=>{
     try{await db.exec(await readFile(new URL('../supabase/tests/'+file,import.meta.url),'utf8'));}
     finally{await db.exec('rollback; reset role;');}
