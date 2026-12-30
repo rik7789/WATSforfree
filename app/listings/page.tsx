@@ -5,6 +5,7 @@ import { loadPublicListings } from "@/lib/community-server";
 import { mergeFeedListings, toFeedListing } from "@/lib/listing-feed";
 import { loadCalendarListings } from "@/lib/calendars/server";
 import {loadSponsorOffers} from "@/lib/sponsor/server";
+import {loadFeedVoteStates} from "@/lib/vote-server";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -55,7 +56,9 @@ export default async function ListingsPage() {
     community.status==='fulfilled'?community.value.map(toFeedListing):[],
     calendars.status==='fulfilled'?calendars.value.listings:[],
   ],asOf);
+  const voteStates=await loadFeedVoteStates(listings,true);
   return <ListingsFeed email={user.email ?? ""} listings={listings} asOf={asOf}
+    voteStates={voteStates}
     sponsorOffers={sponsor.status==='fulfilled'?sponsor.value:[]}
     refreshWarning={calendars.status==='rejected'||calendars.value.sources.some(source=>source.state!=='updated')} />;
 }

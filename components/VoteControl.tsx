@@ -2,18 +2,18 @@
 import Link from 'next/link';
 import {useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {setListingVote} from '@/app/actions/votes';
-import {voteIntent,type VoteSnapshot,type VoteValue} from '@/lib/votes';
+import {setListingVote,type VoteResult} from '@/app/actions/votes';
+import {voteIntent,isCalendarVoteId,type VoteSnapshot,type VoteValue} from '@/lib/votes';
 
-export default function VoteControl({id,title,initial}:{id:string;title:string;initial?:VoteSnapshot}){
+export default function VoteControl({id,title,initial,castVoteAction=setListingVote}:{id:string;title:string;initial?:VoteSnapshot;castVoteAction?:(id:unknown,value:unknown)=>Promise<VoteResult>}){
   const [state,setState]=useState(initial),[pending,setPending]=useState(false),[error,setError]=useState(''),[reauth,setReauth]=useState(false);
   const lock=useRef(false);const router=useRouter();
-  const signIn=`/login?next=${encodeURIComponent(`/listings/${id}`)}`;
+  const signIn=`/login?next=${encodeURIComponent(isCalendarVoteId(id)?'/listings':`/listings/${id}`)}`;
   async function vote(value:VoteValue){
     if(lock.current)return;lock.current=true;setPending(true);setError('');
     // No optimistic state change: rejected requests leave the confirmed score/selection intact.
     try{
-      const result=await setListingVote(id,value);
+      const result=await castVoteAction(id,value);
       if(result.ok){setState(result.state);router.refresh();}
       else{setReauth(result.reason==='auth');setError(result.reason==='auth'?'Sign in again to vote.':result.reason==='ineligible'?'This listing is no longer eligible for voting.':'Your vote was not saved. Please retry.');}
     }catch{setError('Your vote was not saved. Please retry.');}

@@ -1,4 +1,5 @@
 import {publicListing,type CommunityListing,type PublicListing} from './community.ts';
+import type {FeedListing} from './listing-feed.ts';
 export type VoteValue=-1|0|1;
 export type VoteSnapshot={score:number;ownVote:VoteValue;signedIn:boolean};
 export function isVoteEligible(row:CommunityListing,now=new Date()) {
@@ -6,6 +7,16 @@ export function isVoteEligible(row:CommunityListing,now=new Date()) {
 }
 export function hasVoting(listing:Pick<PublicListing,'pricing'|'category'>) {
   return listing.pricing==='Free'&&['food','merch','supplies'].includes(listing.category);
+}
+export function isCalendarVoteId(id:unknown):id is string {
+  return typeof id==='string'&&/^calendar-(?:wusa|laurier|waterloo)-[a-f0-9]{24}$/.test(id);
+}
+export function isCommunityVoteId(id:unknown):id is string {
+  return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
+}
+export function hasFeedVoting(listing:Pick<FeedListing,'id'|'pricing'|'expiresAt'>,now:number) {
+  return listing.pricing==='free'&&Date.parse(listing.expiresAt)>now
+    &&(isCommunityVoteId(listing.id)||isCalendarVoteId(listing.id));
 }
 export function voteIntent(current:VoteValue,clicked:-1|1):VoteValue {return current===clicked?0:clicked;}
 export function listingReturnPath(input:unknown) {

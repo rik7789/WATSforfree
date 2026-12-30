@@ -25,6 +25,12 @@ organizer names and religious affiliation do not establish dietary suitability.
 Negated claims are excluded, and peanut-free is not treated as nut-free. Users
 are reminded to confirm ingredients, preparation and allergens with organizers.
 
+Free calendar and moderated community cards also include account-scoped
+upvote/downvote controls. Calendar votes require the additional one-time
+`202612300008_calendar_votes.sql` migration; no additional API keys are needed.
+See [Voting setup and behavior](voting.md). Sponsor and pay-what-you-can offers
+remain outside voting.
+
 ## Sources requiring no provider keys
 
 The app reads the following public feeds:

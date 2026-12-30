@@ -8,6 +8,9 @@ import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
 import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
 import SponsorSection from "@/components/SponsorSection";
+import VoteControl from "@/components/VoteControl";
+import {hasFeedVoting,type VoteSnapshot} from "@/lib/votes";
+import type {VoteResult} from "@/app/actions/votes";
 import type {StoredSponsorOffer} from "@/lib/sponsor/public";
 import type {ListingCoordinates} from "@/lib/listings";
 import {DIETARY_OPTIONS,DEFAULT_FEED_PREFERENCES,selectFeedListings,dietaryLabel,listingDistance,formatDistance,type FeedPreferences} from "@/lib/listing-preferences";
@@ -18,6 +21,8 @@ interface ListingsFeedProps {
   asOf: number;
   refreshWarning?: boolean;
   sponsorOffers?: StoredSponsorOffer[];
+  voteStates?: Record<string,VoteSnapshot>;
+  castVoteAction?: (id:unknown,value:unknown)=>Promise<VoteResult>;
 }
 
 const filters = [
@@ -27,7 +32,7 @@ const filters = [
   { id: "events", label: "Free events" },
 ] as const;
 
-export default function ListingsFeed({ email, listings, asOf, refreshWarning=false, sponsorOffers=[] }: ListingsFeedProps) {
+export default function ListingsFeed({ email, listings, asOf, refreshWarning=false, sponsorOffers=[], voteStates={}, castVoteAction }: ListingsFeedProps) {
   const router = useRouter();
   const [now, setNow] = useState(asOf);
   const [activeFilter, setActiveFilter] =
@@ -242,6 +247,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
                     Event details
                   </a>
                 )}
+                {hasFeedVoting(listing,now)&&<VoteControl key={JSON.stringify(voteStates[listing.id])} id={listing.id} title={listing.event} initial={voteStates[listing.id]} castVoteAction={castVoteAction} />}
               </article>
             ))}
           </div>

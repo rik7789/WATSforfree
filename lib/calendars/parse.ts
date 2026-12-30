@@ -1,10 +1,10 @@
-import {createHash} from 'node:crypto';
 import {eventTime,wallTime} from '../community.ts';
 import {pricingConditions} from '../pricing.ts';
 import type {FeedListing} from '../listing-feed.ts';
 import type {ListingCoordinates} from '../listings.ts';
 import type {CalendarSource} from './sources.ts';
 import {statedDietaryTags} from '../listing-preferences.ts';
+import {calendarListingId} from './identity.ts';
 
 type Row = Record<string,unknown>;
 const object=(v:unknown):Row=>v&&typeof v==='object'&&!Array.isArray(v)?v as Row:{};
@@ -55,7 +55,7 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
     ||/\b(?:not free|no free)\b|\$\s*\d|\b\d+(?:\.\d{2})?\s*(?:dollars?|CAD)\b/i.test(full))return null;
   url.hash='';
   const category=food?'Food & drink':merch?'Merch':supplies?'Supplies':'Free events';
-  const id='calendar-'+source.id+'-'+createHash('sha256').update(url.href+'|'+start+'|'+end).digest('hex').slice(0,24);
+  const id=calendarListingId(source.id,url.href,start,end);
   const available=food?'Free food advertised.':merch?'Free merchandise advertised.':supplies?'Free supplies advertised.':'Free admission advertised.';
   return {id,event:title,title:food?'Free food':merch?'Free merch':supplies?'Free supplies':'Free event',category,
     description:available+' Check event details for registration, eligibility and availability.',
