@@ -96,11 +96,19 @@ export default function ListingsMap({
       for (const listing of group) {
         const item = document.createElement("p");
         item.className = "my-2";
-        const title = document.createElement("a");
-        title.href = `/listings/${listing.id}`;
-        title.className = "block underline";
+        const title = document.createElement("strong");
         title.textContent = listing.event;
         item.append(title);
+
+        if (listing.sourceUrl) {
+          const details = document.createElement("a");
+          details.href = listing.sourceUrl;
+          details.target = "_blank";
+          details.rel = "noopener noreferrer";
+          details.className = "mt-1 block underline";
+          details.textContent = "Event details";
+          item.append(details);
+        }
 
         const directions = document.createElement("a");
         directions.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(listing.location)}`;
@@ -161,7 +169,8 @@ export default function ListingsMap({
       <div
         ref={containerRef}
         className="h-[320px] w-full overflow-hidden rounded-2xl sm:h-[400px]"
-        aria-label="Map of upcoming event locations"
+        role="region"
+        aria-label="Map of event locations"
       />
       {mapError && (
         <p role="alert" className="mt-3 text-sm text-rose-300">

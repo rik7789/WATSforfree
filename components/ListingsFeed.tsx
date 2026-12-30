@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
-import type { Listing } from "@/lib/listings";
+import ListingsMap from "@/components/ListingsMap";
+import { getListingCoordinates, type Listing } from "@/lib/listings";
 
 interface ListingsFeedProps {
   email: string;
@@ -47,6 +48,14 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, listings, search]);
+
+  const mappedListings = useMemo(
+    () => visibleListings.map((listing) => ({
+      ...listing,
+      coordinates: getListingCoordinates(listing.location),
+    })),
+    [visibleListings]
+  );
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl px-6 pb-16 pt-10">
@@ -111,6 +120,17 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
             className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-amber-400 sm:max-w-sm"
           />
         </div>
+
+        <section aria-labelledby="listing-map-heading" className="mt-8">
+          <h2 id="listing-map-heading" className="mb-2 text-xl font-semibold text-white">
+            Campus map
+          </h2>
+          <p className="mb-4 text-sm text-slate-400">
+            Pins follow your search and category. Locations are approximate;
+            check the organizer&apos;s details before heading out.
+          </p>
+          <ListingsMap listings={mappedListings} userLocation={null} />
+        </section>
 
         <p className="mt-6 text-sm text-slate-500" aria-live="polite">
           {visibleListings.length}{" "}

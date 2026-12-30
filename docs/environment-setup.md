@@ -46,7 +46,8 @@ These are separate credentials for optional backend features. They are not extra
 Supabase API keys, and they are not needed to render the restored frontend or use
 email/password login. Keep unused feature switches `false` and their secrets empty.
 The restored `/listings` page uses `data/listings.json`, as it did before this
-branch; it does not render the newer community map or sponsor section. The newer
+branch, with a campus map whose pins follow the search and category filters. It
+does not render the newer community database feed or sponsor section. The newer
 backend routes, moderation pages, and migrations remain in the repository.
 
 All secrets below belong in `.env.local` for local integration testing or in
