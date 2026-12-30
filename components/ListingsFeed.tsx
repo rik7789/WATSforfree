@@ -3,15 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
-import {currentFeedListings, nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
+import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
+import SponsorSection from "@/components/SponsorSection";
+import type {StoredSponsorOffer} from "@/lib/sponsor/public";
+import type {ListingCoordinates} from "@/lib/listings";
+import {DIETARY_OPTIONS,DEFAULT_FEED_PREFERENCES,selectFeedListings,dietaryLabel,listingDistance,formatDistance,type FeedPreferences} from "@/lib/listing-preferences";
 
 interface ListingsFeedProps {
   email: string;
   listings: FeedListing[];
   asOf: number;
   refreshWarning?: boolean;
+  sponsorOffers?: StoredSponsorOffer[];
 }
 
 const filters = [
@@ -21,12 +27,27 @@ const filters = [
   { id: "events", label: "Free events" },
 ] as const;
 
-export default function ListingsFeed({ email, listings, asOf, refreshWarning=false }: ListingsFeedProps) {
+export default function ListingsFeed({ email, listings, asOf, refreshWarning=false, sponsorOffers=[] }: ListingsFeedProps) {
   const router = useRouter();
   const [now, setNow] = useState(asOf);
   const [activeFilter, setActiveFilter] =
     useState<(typeof filters)[number]["id"]>("all");
   const [search, setSearch] = useState("");
+  const [preferences,setPreferences]=useState(DEFAULT_FEED_PREFERENCES);
+  const [userLocation,setUserLocation]=useState<ListingCoordinates|null>(null);
+  const [locationState,setLocationState]=useState<'idle'|'loading'|'ready'|'failed'>('idle');
+
+  function changePreference<K extends keyof FeedPreferences>(key:K,value:FeedPreferences[K]) {
+    setPreferences(previous=>({...previous,[key]:value}));
+  }
+  function locate() {
+    if(!navigator.geolocation){setLocationState('failed');return;}
+    setLocationState('loading');
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      setUserLocation({latitude:coords.latitude,longitude:coords.longitude});
+      setLocationState('ready');changePreference('sort','nearest');
+    },()=>setLocationState('failed'),{enableHighAccuracy:false,maximumAge:300_000,timeout:10_000});
+  }
 
   useEffect(() => {
     const refresh = () => {
@@ -48,33 +69,9 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
     };
   }, [listings, now, router]);
 
-  const visibleListings = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return currentFeedListings(listings, now).filter((listing) => {
-      const isFood = /food|drink/i.test(listing.category);
-      const matchesFilter =
-        activeFilter === "all" ||
-        (activeFilter === "food" && isFood) ||
-        (activeFilter === "other" && !isFood && listing.category!=="Free events") ||
-        (activeFilter === "events" && listing.category==="Free events");
-      const matchesSearch =
-        !query ||
-        [
-          listing.title,
-          listing.category,
-          listing.location,
-          listing.date,
-          listing.event,
-          listing.description,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
-
-      return matchesFilter && matchesSearch;
-    });
-  }, [activeFilter, listings, now, search]);
+  const visibleListings = useMemo(() => selectFeedListings(listings,
+    {...preferences,category:activeFilter,search},now,userLocation),
+    [activeFilter,listings,now,preferences,search,userLocation]);
 
   const mappedListings = useMemo(
     () => visibleListings.flatMap((listing) => listing.coordinates
@@ -85,8 +82,9 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl px-6 pb-16 pt-10">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <Link href="/" className="text-lg font-bold text-amber-400">
-          WATsForFree
+        <Link href="/" aria-label="WATsForFree home" className="inline-flex items-center gap-3 text-xl font-bold text-amber-400">
+          <Image src="/logo.png" alt="WATsForFree logo" width={40} height={40} className="h-10 w-10 object-contain" priority />
+          <span>WAT<span className="font-serif text-slate-300">sForFree</span></span>
         </Link>
         <div className="flex items-center gap-4 text-sm">
           <span className="hidden text-slate-400 sm:inline">{email}</span>
@@ -113,6 +111,8 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           page for the latest details before heading out.
         </p>
       </section>
+
+      <SponsorSection offers={sponsorOffers} embedded />
 
       <section aria-label="Free item listings">
         {refreshWarning && <p role="status" className="mb-5 text-sm text-amber-200">Some events could not be refreshed. Please check the event details before heading out.</p>}
@@ -147,15 +147,52 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           />
         </div>
 
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="flex min-w-0 flex-col gap-2 text-sm text-slate-300">Dietary / religious options
+            <select value={preferences.dietary} onChange={event=>changePreference('dietary',event.target.value as FeedPreferences['dietary'])} className="min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-[#18093E] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-amber-400">
+              <option value="all">All dietary options</option>
+              {DIETARY_OPTIONS.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
+              <option value="unspecified">Not specified</option>
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm text-slate-300">Campus
+            <select value={preferences.campus} onChange={event=>changePreference('campus',event.target.value as FeedPreferences['campus'])} className="min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-[#18093E] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-amber-400">
+              <option value="all">All campuses</option><option value="waterloo">UWaterloo</option><option value="laurier">Wilfrid Laurier</option><option value="community">Local community</option>
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm text-slate-300">Price
+            <select value={preferences.pricing} onChange={event=>changePreference('pricing',event.target.value as FeedPreferences['pricing'])} className="min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-[#18093E] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-amber-400">
+              <option value="all">Free & pay what you can</option><option value="free">Free</option><option value="pwyc">Pay what you can</option>
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm text-slate-300">When
+            <select value={preferences.when} onChange={event=>changePreference('when',event.target.value as FeedPreferences['when'])} className="min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-[#18093E] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-amber-400">
+              <option value="all">All upcoming events</option><option value="today">Today</option><option value="week">Next 7 days</option>
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-2 text-sm text-slate-300">Sort listings
+            <select value={preferences.sort} onChange={event=>changePreference('sort',event.target.value as FeedPreferences['sort'])} className="min-h-11 w-full min-w-0 rounded-xl border border-white/15 bg-[#18093E] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-amber-400">
+              <option value="soonest">Soonest first</option><option value="ending">Ending soon</option><option value="nearest" disabled={!userLocation}>Nearest to me</option><option value="name">Name A–Z</option>
+            </select>
+          </label>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-400">Dietary tags reflect organizer-stated options. Confirm ingredients, preparation and allergens with the organizer.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          <button type="button" onClick={locate} disabled={locationState==='loading'} className="min-h-11 rounded-full border border-amber-400/40 px-4 py-2 text-amber-200 hover:bg-amber-400/10 disabled:opacity-50">{locationState==='loading'?'Finding location…':'Use my location'}</button>
+          {userLocation&&<button type="button" onClick={()=>{setUserLocation(null);setLocationState('idle');changePreference('sort','soonest');}} className="min-h-11 px-2 text-slate-300 underline">Clear location</button>}
+          <button type="button" onClick={()=>{setPreferences(DEFAULT_FEED_PREFERENCES);setActiveFilter('all');setSearch('');}} className="min-h-11 px-2 text-slate-300 underline">Reset filters</button>
+          {locationState==='failed'&&<span role="status" className="text-slate-400">Location unavailable. You can still sort by event time.</span>}
+        </div>
+
         <section aria-labelledby="listing-map-heading" className="mt-8">
           <h2 id="listing-map-heading" className="mb-2 text-xl font-semibold text-white">
             Campus map
           </h2>
           <p className="mb-4 text-sm text-slate-400">
-            Pins follow your search and category. Locations are approximate;
+            Pins follow your search, filters and sorting. Locations are approximate;
             check the organizer&apos;s details before heading out.
           </p>
-          <ListingsMap listings={mappedListings} userLocation={null} />
+          <ListingsMap listings={mappedListings} userLocation={userLocation} />
         </section>
 
         <p className="mt-6 text-sm text-slate-500" aria-live="polite">
@@ -175,6 +212,11 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
                     {listing.category}
                   </span>
                   <span className="text-xs text-slate-400">{listing.date}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2" aria-label="Listing details">
+                  {listing.campus&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{listing.campus==='waterloo'?'UWaterloo':listing.campus==='laurier'?'Wilfrid Laurier':'Local community'}</span>}
+                  {listing.dietaryTags?.map(tag=><span key={tag} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">{dietaryLabel(tag)} options</span>)}
+                  {userLocation&&listing.coordinates&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{formatDistance(listingDistance(userLocation,listing.coordinates)!)}</span>}
                 </div>
                 <h2 className="mt-4 text-xl font-semibold text-white">
                   {listing.event}
@@ -205,7 +247,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           </div>
         ) : (
           <p className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-slate-400">
-            {search || activeFilter!=="all"
+            {search || activeFilter!=="all" || preferences.dietary!=='all' || preferences.campus!=='all' || preferences.pricing!=='all' || preferences.when!=='all'
               ? "No listings match your search. Try a different keyword or category."
               : "No current listings. New events will appear here automatically."}
           </p>

@@ -3,11 +3,11 @@ import {useEffect,useState} from 'react';
 import {SPONSOR_URL,visibleSponsorOffers,type StoredSponsorOffer} from '@/lib/sponsor/public';
 import {eventTime} from '@/lib/community';
 
-export default function SponsorSection({offers}:{offers:StoredSponsorOffer[]}){
+export default function SponsorSection({offers,embedded=false}:{offers:StoredSponsorOffer[];embedded?:boolean}){
   const [now,setNow]=useState(()=>Date.now());
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60_000);return()=>window.clearInterval(timer);},[]);
   const visible=visibleSponsorOffers(offers,true,new Date(now));
-  return <section aria-labelledby="sponsor-heading" data-sponsor="chef-on-call" className="mx-auto w-full max-w-6xl px-6 pb-4 pt-10">
+  return <section aria-labelledby="sponsor-heading" data-sponsor="chef-on-call" className={embedded?'w-full pb-8':'mx-auto w-full max-w-6xl px-6 pb-4 pt-10'}>
     <div className="border-l-4 border-amber-400 bg-amber-400/5 p-5 sm:p-6">
       <p className="text-xs font-semibold uppercase tracking-widest text-amber-200">Paid sponsorship · Waterloo</p>
       <h2 id="sponsor-heading" className="mt-2 text-2xl font-semibold text-white">Sponsored by Chef On Call</h2>

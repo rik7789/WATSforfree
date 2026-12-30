@@ -1,11 +1,15 @@
 import { eventTime, type PublicListing } from './community.ts';
 import type { Listing, ListingCoordinates } from './listings.ts';
+import {statedDietaryTags,type DietaryTag} from './listing-preferences.ts';
 
-// The restored card layout consumes only public, verified database records.
+// Public card data shared by moderated database listings and official calendars.
 export interface FeedListing extends Listing {
   startsAt: string;
   expiresAt: string;
   coordinates: ListingCoordinates | null;
+  dietaryTags?: DietaryTag[];
+  campus?: 'waterloo'|'laurier'|'community';
+  pricing?: 'free'|'pwyc';
 }
 
 export function toFeedListing(listing: PublicListing): FeedListing {
@@ -27,6 +31,9 @@ export function toFeedListing(listing: PublicListing): FeedListing {
     expiresAt:listing.nextEnd,
     startsAt:listing.nextStart,
     coordinates:listing.coordinates,
+    dietaryTags:statedDietaryTags(`${listing.summary}. ${listing.priceConditions}`),
+    campus:listing.campus,
+    pricing:listing.pricing==='Free'?'free':'pwyc',
   };
 }
 

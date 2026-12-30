@@ -4,6 +4,27 @@ The restored `/listings` layout now merges eligible events from official public
 calendars with verified, published community listings from Supabase. It no longer
 renders `data/listings.json`. Existing authentication and page styling remain.
 
+The listings header includes the WATsForFree logo. After verified login, the
+separate Chef On Call section loads current verified sponsor offers from the
+existing database integration. When that integration has no current offers, its
+official student-deals link remains available. Sponsor promotions are unaffected
+by community listing filters, sorting or dietary tags.
+
+## Listing controls
+
+Cards and map pins share search, category, campus, date and price filters. Date
+filters use Toronto time. Sort by event time, expiry, name, or distance after
+choosing **Use my location**. Location is kept in browser state; it is not placed
+in requests, URLs, local storage or database records. Records with no confirmed
+coordinates sort after known locations when distance sorting is selected.
+
+Dietary options include Halal, Kosher, Vegan, Vegetarian, Gluten-free, Dairy-free
+and Nut-free. Tags come from explicit organizer text, including text in a calendar
+feed that is summarized for display. Missing information stays unspecified;
+organizer names and religious affiliation do not establish dietary suitability.
+Negated claims are excluded, and peanut-free is not treated as nut-free. Users
+are reminded to confirm ingredients, preparation and allergens with organizers.
+
 ## Sources requiring no provider keys
 
 The app reads the following public feeds:

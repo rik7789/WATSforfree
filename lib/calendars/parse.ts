@@ -4,6 +4,7 @@ import {pricingConditions} from '../pricing.ts';
 import type {FeedListing} from '../listing-feed.ts';
 import type {ListingCoordinates} from '../listings.ts';
 import type {CalendarSource} from './sources.ts';
+import {statedDietaryTags} from '../listing-preferences.ts';
 
 type Row = Record<string,unknown>;
 const object=(v:unknown):Row=>v&&typeof v==='object'&&!Array.isArray(v)?v as Row:{};
@@ -61,7 +62,8 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
     location:[venue,calendarText(event.address)].filter(Boolean).join(', '),
     date:`${eventTime(start)} – ${eventTime(end)} (Toronto)`,startsAt:start,expiresAt:end,
     source:event.organizer,sourceUrl:url.href,coordinates:event.coordinates??null,
-    eligibility:event.eligibility??'',conditions:/while (?:supplies|quantities) last/i.test(full)?'While supplies last.':''};
+    eligibility:event.eligibility??'',conditions:/while (?:supplies|quantities) last/i.test(full)?'While supplies last.':'',
+    dietaryTags:statedDietaryTags(text),campus:source.id==='laurier'?'laurier':'waterloo',pricing:'free'};
 }
 
 function wusa(body:string,source:CalendarSource,at:Date) {

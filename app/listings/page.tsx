@@ -4,6 +4,7 @@ import ListingsFeed from "@/components/ListingsFeed";
 import { loadPublicListings } from "@/lib/community-server";
 import { mergeFeedListings, toFeedListing } from "@/lib/listing-feed";
 import { loadCalendarListings } from "@/lib/calendars/server";
+import {loadSponsorOffers} from "@/lib/sponsor/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -41,8 +42,8 @@ export default async function ListingsPage() {
     redirect("/login");
   }
 
-  const [community,calendars] = await Promise.allSettled([
-    loadPublicListings(),loadCalendarListings(),
+  const [community,calendars,sponsor] = await Promise.allSettled([
+    loadPublicListings(),loadCalendarListings(),loadSponsorOffers(),
   ]);
   if(community.status==='rejected'&&calendars.status==='rejected'){
     throw new Error('Unable to refresh listings.');
@@ -55,5 +56,6 @@ export default async function ListingsPage() {
     calendars.status==='fulfilled'?calendars.value.listings:[],
   ],asOf);
   return <ListingsFeed email={user.email ?? ""} listings={listings} asOf={asOf}
+    sponsorOffers={sponsor.status==='fulfilled'?sponsor.value:[]}
     refreshWarning={calendars.status==='rejected'||calendars.value.sources.some(source=>source.state!=='updated')} />;
 }
