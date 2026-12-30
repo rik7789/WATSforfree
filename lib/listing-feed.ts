@@ -4,6 +4,7 @@ import {statedDietaryTags,type DietaryTag} from './listing-preferences.ts';
 
 // Public card data shared by moderated database listings and official calendars.
 export interface FeedListing extends Listing {
+  image?: {url:string;alt:string};
   startsAt: string;
   expiresAt: string;
   coordinates: ListingCoordinates | null;
@@ -48,10 +49,12 @@ export function nextFeedRefresh(listings: FeedListing[], now: number) {
 }
 
 export function mergeFeedListings(groups: FeedListing[][], now:number) {
-  const seen=new Set<string>();
-  return currentFeedListings(groups.flat(),now).filter(listing=>{
+  const seen=new Map<string,FeedListing>();
+  for(const listing of currentFeedListings(groups.flat(),now)){
     const key=`${listing.sourceUrl?.replace(/\/$/,'')??listing.id}|${listing.startsAt}`;
-    if(seen.has(key))return false;
-    seen.add(key);return true;
-  }).sort((a,b)=>a.startsAt.localeCompare(b.startsAt)||a.id.localeCompare(b.id));
+    const existing=seen.get(key);
+    if(!existing)seen.set(key,{...listing});
+    else if(!existing.image&&listing.image)existing.image=listing.image;
+  }
+  return [...seen.values()].sort((a,b)=>a.startsAt.localeCompare(b.startsAt)||a.id.localeCompare(b.id));
 }

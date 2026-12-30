@@ -14,6 +14,14 @@ const rawWusa=(patch:Record<string,unknown>={})=>({id:1,title:'Fixture lunch',de
   cost_details:{values:[]},venue:{venue:'Fixture venue',address:'Fixture address',city:'Waterloo',geo_lat:43.47,geo_lng:-80.54},organizer:[],...patch});
 const parseWusa=(patch:Record<string,unknown>={})=>parseCalendar(JSON.stringify({events:[rawWusa(patch)]}),wusa,now);
 
+test('calendar images retain organizer metadata and reject unsafe or unrelated URLs',()=>{
+  assert.deepEqual(parseWusa({image:{url:'/wp-content/uploads/lunch.jpg',alt:'Lunch &amp; friends'}})[0].image,
+    {url:'https://wusa.ca/wp-content/uploads/lunch.jpg',alt:'Lunch & friends'});
+  for(const image of [undefined,{},'',{url:'javascript:alert(1)'},{url:'http://wusa.ca/a.jpg'},
+    {url:'https://wusa.ca.evil.example/a.jpg'},{url:'https://user:pass@wusa.ca/a.jpg'},
+    {url:'https://127.0.0.1/a.jpg'}])assert.equal(parseWusa({image})[0].image,undefined);
+});
+
 test('official calendar adapters require positive free evidence and skip paid, expired and nonlocal events',()=>{
   const [row]=parseWusa();
   assert.equal(row.category,'Food & drink');assert.equal(row.expiresAt,'2026-12-21T18:00:00.000Z');
@@ -39,6 +47,8 @@ test('Laurier published JSON uses exact offsets, Waterloo location and cost fiel
   assert.equal(parse({})[0].startsAt,'2026-12-21T16:00:00.000Z');
   assert.equal(parse({})[0].eligibility,'Undergraduate Students');
   assert.equal(parse({})[0].coordinates,null);
+  assert.deepEqual(parse({image:{url:'https://students.wlu.ca/orientation.jpg',alt:'Students'}})[0].image,
+    {url:'https://students.wlu.ca/orientation.jpg',alt:'Students'});
   assert.deepEqual(parse({filter1:['Brantford']}),[]);
   assert.deepEqual(parse({endDate:'2026-12-21T13:00'}),[]);
   assert.deepEqual(parse({additionDetails:[{icon:'fas fa-dollar-sign',text:'Free'}]}),[]);
@@ -50,6 +60,10 @@ test('Waterloo iCal handles folded lines and DST, and does not invent RRULE occu
   assert.equal(row.startsAt,'2027-03-14T15:00:00.000Z');
   assert.equal(row.expiresAt,'2027-03-14T16:00:00.000Z');
   assert.equal(row.category,'Free events');
+  assert.equal(parseCalendar(ics('IMAGE;VALUE=URI:https://uwaterloo.ca/events/poster.jpg\r\n'),waterloo,now)[0].image?.url,
+    'https://uwaterloo.ca/events/poster.jpg');
+  assert.equal(parseCalendar(ics('ATTACH;VALUE=URI;FMTTYPE=image/jpeg:https://uwaterloo.ca/events/poster.jpg\r\n'),waterloo,now)[0].image?.url,
+    'https://uwaterloo.ca/events/poster.jpg');
   assert.deepEqual(parseCalendar(ics('RRULE:FREQ=WEEKLY\r\n'),waterloo,now),[]);
   assert.deepEqual(parseCalendar(ics('STATUS:CANCELLED\r\n'),waterloo,now),[]);
 });
@@ -76,6 +90,10 @@ test('source URL and occurrence deduplicate curated and automatic entries withou
   const [row]=parseWusa();
   const next={...row,id:'next',startsAt:'2026-12-22T16:00:00Z',expiresAt:'2026-12-22T18:00:00Z'};
   assert.equal(mergeFeedListings([[row],[{...row,id:'duplicate'},next]],now.getTime()).length,2);
+  const image={url:'https://wusa.ca/poster.jpg',alt:'Event poster'};
+  const merged=mergeFeedListings([[row],[{...row,id:'duplicate',image}]],now.getTime());
+  assert.equal(merged[0].id,row.id);assert.deepEqual(merged[0].image,image);
+  assert.equal(row.image,undefined);
 });
 
 test('daily public-calendar refresh works without enabling the optional database importer',async()=>{

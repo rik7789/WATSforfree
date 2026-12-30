@@ -31,7 +31,19 @@ function coordinates(latitude:unknown,longitude:unknown):ListingCoordinates|null
     ? {latitude:lat,longitude:lng}:null;
 }
 type Event = {title:unknown;description:unknown;url:unknown;start:unknown;end:unknown;location:unknown;address:unknown;
-  local:boolean;cost:unknown;organizer:string;eligibility?:string;coordinates?:ListingCoordinates|null;cancelled?:boolean};
+  local:boolean;cost:unknown;organizer:string;eligibility?:string;coordinates?:ListingCoordinates|null;cancelled?:boolean;image?:unknown};
+
+function eventImage(value:unknown,source:CalendarSource):FeedListing['image'] {
+  const row=object(value),raw=typeof value==='string'?value:row.url;
+  if(typeof raw!=='string'||!raw.trim()||raw.length>2048)return undefined;
+  try{
+    const url=new URL(raw.replace(/&amp;/g,'&'),source.url);
+    const domain=source.id==='laurier'?'wlu.ca':source.host;
+    if(url.protocol!=='https:'||url.username||url.password||url.port
+      ||!(url.hostname===domain||url.hostname.endsWith('.'+domain)))return undefined;
+    return {url:url.href,alt:calendarText(row.alt)};
+  }catch{return undefined;}
+}
 
 function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
   const title=calendarText(event.title),text=calendarText(event.description),venue=calendarText(event.location);
@@ -61,7 +73,7 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
     description:available+' Check event details for registration, eligibility and availability.',
     location:[venue,calendarText(event.address)].filter(Boolean).join(', '),
     date:`${eventTime(start)} – ${eventTime(end)} (Toronto)`,startsAt:start,expiresAt:end,
-    source:event.organizer,sourceUrl:url.href,coordinates:event.coordinates??null,
+    source:event.organizer,sourceUrl:url.href,coordinates:event.coordinates??null,image:eventImage(event.image,source),
     eligibility:event.eligibility??'',conditions:/while (?:supplies|quantities) last/i.test(full)?'While supplies last.':'',
     dietaryTags:statedDietaryTags(text),campus:source.id==='laurier'?'laurier':'waterloo',pricing:'free'};
 }
@@ -78,7 +90,7 @@ function wusa(body:string,source:CalendarSource,at:Date) {
       location:venue.venue,address:[venue.address,venue.city,venue.province,venue.zip].map(calendarText).filter(Boolean).join(', '),
       local:/^(waterloo|kitchener)$/i.test(calendarText(venue.city)),
       cost:prices.some(price=>Number(price)>0)?'Paid':row.cost,
-      organizer:organizers.join(' / ')||'Waterloo Undergraduate Student Association',
+      organizer:organizers.join(' / ')||'Waterloo Undergraduate Student Association',image:row.image,
       coordinates:coordinates(venue.geo_lat,venue.geo_lng),cancelled:row.event_status==='cancelled'},source,at);
   });
 }
@@ -93,7 +105,7 @@ function laurier(body:string,source:CalendarSource,at:Date) {
     const locations=array(row.filter1).map(calendarText);
     return listing({title:row.title,description:row.description,url:row.url,start:row.startDate,end:row.endDate,
       location:place?.text,address:locations.join(', '),local:locations.some(v=>/^(waterloo|kitchener)$/i.test(v)),
-      cost:costs.join(' / '),organizer:'Wilfrid Laurier University',eligibility:array(row.filter2).map(calendarText).join(', '),
+      cost:costs.join(' / '),organizer:'Wilfrid Laurier University',image:row.image,eligibility:array(row.filter2).map(calendarText).join(', '),
       cancelled:row.cancelled===true},source,at);
   });
 }
@@ -123,7 +135,7 @@ function waterloo(body:string,source:CalendarSource,at:Date) {
     const geo=value('GEO').split(';');
     return listing({title:value('SUMMARY'),description:value('DESCRIPTION'),url:value('URL'),start:time('DTSTART'),end:time('DTEND'),
       location:value('LOCATION'),address:'',local:/\b(?:waterloo|kitchener)\b/i.test(value('LOCATION')),
-      cost:'',organizer:'University of Waterloo',coordinates:coordinates(geo[0],geo[1]),cancelled:value('STATUS')==='CANCELLED'},source,at);
+      cost:'',organizer:'University of Waterloo',image:value('IMAGE')||(/(?:^|;)FMTTYPE=image\//i.test(fields.get('ATTACH')?.params??'')?value('ATTACH'):undefined),coordinates:coordinates(geo[0],geo[1]),cancelled:value('STATUS')==='CANCELLED'},source,at);
   });
 }
 

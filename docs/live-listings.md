@@ -52,6 +52,14 @@ directory branding is not added to card descriptions. A matching curated
 Supabase entry takes precedence over an automatic entry with the same source URL
 and occurrence time. Curated-only listings continue to work independently.
 
+Cards also show event images when the source feed supplies them: WUSA and Laurier
+image metadata, or Waterloo iCal IMAGE/image attachments. Only HTTPS images on
+the source's campus domains are accepted. Images load lazily from the publisher,
+preserve the full poster, and send no referrer. Missing or broken images leave a
+text-only card. Duplicate calendar entries can supply an image to a matching
+curated listing without replacing its details. No stock images or guessed images
+are added, and event pages are not crawled separately for images.
+
 ## Refresh schedule
 
 Raw public feed responses use Next.js's shared data cache with one-hour

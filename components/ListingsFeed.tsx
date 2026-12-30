@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import EventImage from "@/components/EventImage";
 import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
 import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
@@ -212,6 +213,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
                 key={listing.id}
                 className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-amber-400/30"
               >
+                {listing.image&&<EventImage key={listing.image.url} image={listing.image} />}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-200">
                     {listing.category}
