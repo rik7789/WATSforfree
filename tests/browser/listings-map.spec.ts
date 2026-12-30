@@ -28,3 +28,17 @@ test('restored listings show a map and update its pins with the card filters',as
   await expect(map).toHaveAttribute('data-instance','original');
   await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
 });
+
+test('expired cards and pins disappear from an open page without a reload',async({page})=>{
+  await page.clock.install();
+  await page.route('https://*.tile.openstreetmap.org/**',route=>route.abort());
+  const expireAt=new Date(Date.now()+120_000).toISOString();
+  await page.goto('http://127.0.0.1:3001/legacy-listings?expireAt='+encodeURIComponent(expireAt));
+  const map=page.getByRole('region',{name:'Map of event locations',exact:true});
+  await expect(page.locator('article')).toHaveCount(2);
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
+  await page.clock.fastForward(180_000);
+  await expect(page.locator('article')).toHaveCount(0);
+  await expect(map.locator('.leaflet-marker-icon')).toHaveCount(0);
+  await expect(page.getByText('No current listings. New events will appear here automatically.',{exact:true})).toBeVisible();
+});

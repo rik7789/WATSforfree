@@ -45,9 +45,9 @@ environment variables or source code.
 These are separate credentials for optional backend features. They are not extra
 Supabase API keys, and they are not needed to render the restored frontend or use
 email/password login. Keep unused feature switches `false` and their secrets empty.
-The restored `/listings` page uses `data/listings.json`, as it did before this
-branch, with a campus map whose pins follow the search and category filters. It
-does not render the newer community database feed or sponsor section. The newer
+The restored `/listings` page combines official public calendar feeds with
+verified published Supabase listings. The public feeds need no additional source
+API keys. See [Automatic listings and expiry](live-listings.md). The newer
 backend routes, moderation pages, and migrations remain in the repository.
 
 All secrets below belong in `.env.local` for local integration testing or in
@@ -62,7 +62,7 @@ Generate independent random secrets using your password manager or secret manage
 | `TYPEFORM_FIELD_MAP` | Optional JSON field mapping, normally `{}`; not a secret. |
 | `TYPEFORM_SUBMISSIONS_ENABLED` | Enables the form link on `/submit` after webhook setup and validation; defaults to `false`. |
 | `IMPORTS_DB_TOKEN` | Authorizes import jobs and listing expiry in Supabase. Store its SHA-256 hex digest in `public.import_control.token_sha256`. |
-| `CRON_SECRET` | Authorizes Vercel's scheduled GET request to `/api/imports/daily`, as configured in `vercel.json`. |
+| `CRON_SECRET` | Authorizes Vercel's scheduled GET request to `/api/imports/daily`, which refreshes public calendars and optionally runs database imports. Page-driven public feed refresh does not need this key. |
 | `IMPORTS_CRON_SECRET` | Authorizes POST requests to `/api/imports/daily`, for example from the optional Supabase scheduler. If using that scheduler, store the same value in Supabase Vault as `watsforfree_import_cron_secret`. |
 | `IMPORTS_ENABLED` | Enables the import handler; defaults to `false`. Database controls and approved sources must also be configured. |
 | `SPONSOR_DB_TOKEN` | Authorizes Chef On Call sponsor refresh jobs. Store its SHA-256 hex digest in `public.sponsor_control.token_sha256`. |

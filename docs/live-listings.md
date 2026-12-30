@@ -1,0 +1,76 @@
+# Automatic listings and expiry
+
+The restored `/listings` layout now merges eligible events from official public
+calendars with verified, published community listings from Supabase. It no longer
+renders `data/listings.json`. Existing authentication and page styling remain.
+
+## Sources requiring no provider keys
+
+The app reads the following public feeds:
+
+- [WUSA events API](https://wusa.ca/wp-json/tribe/events/v1/events?per_page=100): up to 100 upcoming events per refresh.
+- [Laurier calendar JSON export](https://events.wlu.ca/_data/current-live.json): the export linked from the official events calendar.
+- [Waterloo calendar iCal export](https://uwaterloo.ca/events/events/ical): dated event occurrences from the official calendar.
+
+Only events explicitly advertising free food, merchandise, supplies or admission
+are shown. Blank prices alone are not treated as free. Paid tickets, purchases,
+unclear monetary conditions, cancelled events, unconfirmed venues and locations
+outside Waterloo/Kitchener are excluded. Recurrence rules without individually
+dated occurrences are not guessed. Feed format changes fail visibly rather than
+fabricating events. The map uses coordinates provided by a source; listings
+without coordinates still have cards and directions through the source page.
+
+Cards show concise factual descriptions and organizer event links. Source
+directory branding is not added to card descriptions. A matching curated
+Supabase entry takes precedence over an automatic entry with the same source URL
+and occurrence time. Curated-only listings continue to work independently.
+
+## Refresh schedule
+
+Raw public feed responses use Next.js's shared data cache with one-hour
+revalidation. The first page visit fetches them; later visits refresh stale feeds.
+No social account, search-provider key, database import token or additional
+subscription is needed for this automatic source refresh.
+
+The existing Vercel cron in `vercel.json` calls `GET /api/imports/daily` at
+11:00 UTC every day. To enable that scheduled refresh, set `CRON_SECRET` to a
+random server-only secret in the Vercel project and redeploy. Vercel supplies it
+as the authorization bearer. The handler invalidates and refills the public
+calendar cache even when `IMPORTS_ENABLED=false`. Without that secret, scheduled
+calls are disabled, while page-driven hourly revalidation still works.
+
+If the optional database importer is separately configured and enabled, that
+same GET also runs the existing import pipeline and database expiry maintenance.
+The existing POST scheduler remains specific to database imports. Calendar
+refresh does not create database records, alter source permissions or run
+migrations. Published community data still requires the existing migrations.
+
+## Automatic removal
+
+Expiry is checked after reading cached source data and again in the browser.
+An event disappears from both cards and map pins at its recorded end time, so
+it cannot survive into a later day. This does not depend on a successful cron.
+Toronto date/time formatting and DST-aware iCal times are used throughout.
+
+An open page refreshes every minute, at the next event expiry, and when the tab
+returns to focus. A recurring community listing advances to its next eligible
+occurrence on refresh, respecting its recorded exceptions and term end date.
+Database history is retained for moderation rather than destructively deleted.
+
+Failures are isolated by source. If some calendar sources fail, available sources
+remain visible with a refresh warning. If both the database and all calendars
+fail, the existing retry error page appears. A successful empty feed is distinct
+from a source failure.
+
+## Verification
+
+`npm run test:calendars` covers all three adapters, paid/ambiguous pricing,
+unknown locations, expired records, midnight, DST, deduplication and daily cron
+composition. The browser regression test checks map filtering and removal of
+expired cards and pins from an already-open page. Fixtures use no real accounts.
+
+A read-only live parser check on December 29, 2026 returned 6 eligible WUSA
+events, 42 Laurier events and 0 eligible Waterloo iCal events. Counts naturally
+change as organizers update their calendars; this is not a claim that all local
+events or social posts are covered. No production credentials or database writes
+were used for that check.

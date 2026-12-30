@@ -1,36 +1,63 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
-import { getListingCoordinates, type Listing } from "@/lib/listings";
+import {currentFeedListings, nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
 
 interface ListingsFeedProps {
   email: string;
-  listings: Listing[];
+  listings: FeedListing[];
+  asOf: number;
+  refreshWarning?: boolean;
 }
 
 const filters = [
   { id: "all", label: "All listings" },
   { id: "food", label: "Food & drink" },
-  { id: "other", label: "Supplies & more" },
+  { id: "other", label: "Merch & supplies" },
+  { id: "events", label: "Free events" },
 ] as const;
 
-export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
+export default function ListingsFeed({ email, listings, asOf, refreshWarning=false }: ListingsFeedProps) {
+  const router = useRouter();
+  const [now, setNow] = useState(asOf);
   const [activeFilter, setActiveFilter] =
     useState<(typeof filters)[number]["id"]>("all");
   const [search, setSearch] = useState("");
 
+  useEffect(() => {
+    const refresh = () => {
+      setNow(Date.now());
+      router.refresh();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const liveNow=Date.now();
+    const crossedExpiry=listings.some(listing=>Date.parse(listing.expiresAt)>now&&Date.parse(listing.expiresAt)<=liveNow);
+    const timer = window.setTimeout(refresh, crossedExpiry?1:nextFeedRefresh(listings, liveNow));
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [listings, now, router]);
+
   const visibleListings = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return listings.filter((listing) => {
+    return currentFeedListings(listings, now).filter((listing) => {
       const isFood = /food|drink/i.test(listing.category);
       const matchesFilter =
         activeFilter === "all" ||
         (activeFilter === "food" && isFood) ||
-        (activeFilter === "other" && !isFood);
+        (activeFilter === "other" && !isFood && listing.category!=="Free events") ||
+        (activeFilter === "events" && listing.category==="Free events");
       const matchesSearch =
         !query ||
         [
@@ -47,13 +74,11 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
 
       return matchesFilter && matchesSearch;
     });
-  }, [activeFilter, listings, search]);
+  }, [activeFilter, listings, now, search]);
 
   const mappedListings = useMemo(
-    () => visibleListings.map((listing) => ({
-      ...listing,
-      coordinates: getListingCoordinates(listing.location),
-    })),
+    () => visibleListings.flatMap((listing) => listing.coordinates
+      ? [{...listing, coordinates:listing.coordinates}] : []),
     [visibleListings]
   );
 
@@ -90,6 +115,7 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
       </section>
 
       <section aria-label="Free item listings">
+        {refreshWarning && <p role="status" className="mb-5 text-sm text-amber-200">Some events could not be refreshed. Please check the event details before heading out.</p>}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2" aria-label="Listing categories">
             {filters.map((filter) => (
@@ -159,6 +185,8 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
                 <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-400">
                   {listing.description}
                 </p>
+                {listing.conditions && <p className="mt-3 text-sm text-slate-300">{listing.conditions}</p>}
+                {listing.eligibility && <p className="mt-2 text-sm text-slate-400">{listing.eligibility}</p>}
                 <p className="mt-5 border-t border-white/10 pt-4 text-sm text-slate-300">
                   {listing.location}
                 </p>
@@ -177,7 +205,9 @@ export default function ListingsFeed({ email, listings }: ListingsFeedProps) {
           </div>
         ) : (
           <p className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-slate-400">
-            No listings match your search. Try a different keyword or category.
+            {search || activeFilter!=="all"
+              ? "No listings match your search. Try a different keyword or category."
+              : "No current listings. New events will appear here automatically."}
           </p>
         )}
       </section>
