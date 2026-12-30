@@ -9,6 +9,7 @@ import {processVote,decodeVote} from '../lib/votes.ts';
 import {submissionFields,typeformFixture} from './fixtures/typeform.ts';
 import {PUBLIC_LISTING_COLUMNS} from '../lib/community-columns.ts';
 import {fixture,recurring} from './fixtures/community.ts';
+import {calendarListingId} from '../lib/calendars/identity.ts';
 
 // Actual PostgreSQL in memory; minimal Auth schema replaces the external service.
 // This file never loads .env, opens a network connection or runs activation SQL.
@@ -23,6 +24,58 @@ before(async()=>{
   }
 });
 after(async()=>{await db.close();});
+
+test('calendar ballots persist in PostgreSQL with private account rows, exact identity binding and expiry checks',async()=>{
+  const alice='74000000-0000-4000-8000-000000000001',bob='74000000-0000-4000-8000-000000000002';
+  const url='https://events.wlu.ca/2027/jan/vote-fixture.html';
+  const starts=new Date(Date.now()+3600000).toISOString(),ends=new Date(Date.now()+7200000).toISOString();
+  const id=calendarListingId('laurier',url,starts,ends);
+  const claim=async(actor:string)=>{await db.exec('set local role authenticated;');await db.query("select set_config('request.jwt.claim.sub',$1,true)",[actor]);};
+  const cast=async(value:number,key=id,source=url,start=starts,end=ends)=>{
+    const result=await db.query('select * from public.set_calendar_vote($1,$2,$3::timestamptz,$4::timestamptz,$5::smallint)',[key,source,start,end,value]);
+    return decodeVote(result.rows[0],true);
+  };
+  const denied=async(work:()=>Promise<unknown>)=>{
+    await db.exec('savepoint denied_calendar_vote;');
+    await assert.rejects(work());
+    await db.exec('rollback to savepoint denied_calendar_vote;');
+  };
+  try{
+    await db.exec('begin;');
+    await db.query('insert into auth.users(id,email) values($1,$2),($3,$4)',[alice,'calendar-alice@example.com',bob,'calendar-bob@example.com']);
+    await claim(alice);
+    assert.deepEqual(await cast(1),{score:1,ownVote:1,signedIn:true});
+    assert.equal((await cast(1)).score,1);
+    await claim(bob);assert.equal((await cast(-1)).score,0);
+    await claim(alice);assert.equal((await cast(-1)).score,-2);
+    assert.deepEqual(await cast(0),{score:-1,ownVote:0,signedIn:true});
+    assert.equal((await cast(0)).score,-1);
+    await denied(()=>db.query('select * from public.calendar_votes'));
+    await denied(()=>cast(2));
+    // Changing event expiry or source cannot mutate the existing poll identity.
+    await denied(()=>cast(1,id,url,starts,new Date(Date.parse(ends)+86400000).toISOString()));
+    await denied(()=>cast(1,id,'https://unregistered.example/event',starts,ends));
+    const pastStart=new Date(Date.now()-7200000).toISOString(),pastEnd=new Date(Date.now()-3600000).toISOString();
+    const pastId=calendarListingId('laurier',url,pastStart,pastEnd);
+    await denied(()=>cast(1,pastId,url,pastStart,pastEnd));
+    await claim('');await denied(()=>cast(1));
+    await db.exec("set local role anon;select set_config('request.jwt.claim.sub','',true);");
+    await denied(()=>cast(1));
+    const publicScore=await db.query<{listing_id:string;score:number;own_vote:number}>('select * from public.calendar_vote_summary($1::text[])',[[id]]);
+    assert.equal(Number((publicScore.rows[0] as {score:unknown}).score),-1);
+    assert.equal(Number((publicScore.rows[0] as {own_vote:unknown}).own_vote),0);
+    assert.deepEqual(Object.keys(publicScore.rows[0]).sort(),['listing_id','own_vote','score']);
+    await db.exec('commit;begin;');
+    await claim(bob);
+    const refreshed=await db.query('select * from public.calendar_vote_summary($1::text[])',[[id]]);
+    assert.deepEqual(decodeVote(refreshed.rows[0],true),{score:-1,ownVote:-1,signedIn:true});
+    await db.exec('reset role;');
+    assert.equal((await db.query('select user_id from public.calendar_votes where listing_id=$1',[id])).rows.length,1);
+  }finally{
+    await db.exec('rollback;reset role;');
+    await db.query('delete from auth.users where id=any($1::uuid[])',[[alice,bob]]);
+  }
+});
 for(const file of ['listing_visibility.sql','submission_moderation.sql','community_votes.sql','daily_imports.sql','sponsor_offers.sql','review_regressions.sql','listing_expiry.sql']){
   test('PostgreSQL transaction: '+file,async()=>{
     try{await db.exec(await readFile(new URL('../supabase/tests/'+file,import.meta.url),'utf8'));}

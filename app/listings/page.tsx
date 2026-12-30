@@ -1,12 +1,15 @@
 import Link from "next/link";
-import listingsData from "@/data/listings.json";
 import { redirect } from "next/navigation";
 import ListingsFeed from "@/components/ListingsFeed";
-import type { Listing } from "@/lib/listings";
+import { loadPublicListings } from "@/lib/community-server";
+import { mergeFeedListings, toFeedListing } from "@/lib/listing-feed";
+import { loadCalendarListings } from "@/lib/calendars/server";
+import {loadSponsorOffers} from "@/lib/sponsor/server";
+import {loadFeedVoteStates} from "@/lib/vote-server";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const listings: Listing[] = listingsData;
+export const dynamic = "force-dynamic";
 
 export default async function ListingsPage() {
   if (!getSupabasePublicConfig()) {
@@ -40,5 +43,22 @@ export default async function ListingsPage() {
     redirect("/login");
   }
 
-  return <ListingsFeed email={user.email ?? ""} listings={listings} />;
+  const [community,calendars,sponsor] = await Promise.allSettled([
+    loadPublicListings(),loadCalendarListings(),loadSponsorOffers(),
+  ]);
+  if(community.status==='rejected'&&calendars.status==='rejected'){
+    throw new Error('Unable to refresh listings.');
+  }
+  // Request-time Server Component snapshot, shared with the client for hydration.
+  // eslint-disable-next-line react-hooks/purity
+  const asOf=Date.now();
+  const listings=mergeFeedListings([
+    community.status==='fulfilled'?community.value.map(toFeedListing):[],
+    calendars.status==='fulfilled'?calendars.value.listings:[],
+  ],asOf);
+  const voteStates=await loadFeedVoteStates(listings,true);
+  return <ListingsFeed email={user.email ?? ""} listings={listings} asOf={asOf}
+    voteStates={voteStates}
+    sponsorOffers={sponsor.status==='fulfilled'?sponsor.value:[]}
+    refreshWarning={calendars.status==='rejected'||calendars.value.sources.some(source=>source.state!=='updated')} />;
 }

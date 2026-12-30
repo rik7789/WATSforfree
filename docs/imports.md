@@ -1,3 +1,7 @@
+> Current public listings also use official no-key calendar feeds. Their refresh,
+> expiry and cron behavior are documented in [Automatic listings and expiry](live-listings.md).
+> The pipeline below describes the separate optional database importer.
+
 # Daily community imports — disabled until owner activation
 
 ## Daily refresh and automatic removal

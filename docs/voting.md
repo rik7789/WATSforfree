@@ -68,3 +68,61 @@ signing in with each test account in a browser and checking cards, detail, refre
 selected arrow removal, rapid clicks, stale-session errors and safe login returns.
 
 The SQL test now executes through npm run test:database in isolated PGlite PostgreSQL. The connected signed-submission test also verifies votes for two accounts and own-vote state after reloading a serialized database. Minimal Auth scaffolding is used; real authenticated browser persistence and multi-connection races remain staging checks. See review-fixes.md. No production data or deployment is changed.
+# Restored cards and automatic calendar events
+
+The restored `/listings` cards now render the existing voting control. Moderated
+community entries use the existing `community_votes` storage. Official calendar
+events use the new `calendar_votes` storage because those entries are read from
+public feeds rather than inserted into `community_listings`.
+
+## Live setup for calendar votes
+
+Apply `supabase/migrations/202612300008_calendar_votes.sql` to the same Supabase
+project used by the application. It can be run once in **Supabase > SQL Editor**,
+or applied through your existing migration workflow. This migration only requires
+standard Supabase Auth; it does not require the optional import pipeline or new
+API keys. Existing community voting still requires its existing migrations.
+
+The migration creates private per-account ballot rows and scoped functions to
+read scores/own selection and set an explicit upvote, downvote or removal.
+Deploy the branch after applying it. If a voting function is unavailable, cards
+remain available and say voting is temporarily unavailable; they never display
+fabricated scores or pretend that a failed write succeeded.
+
+## Calendar identity and behavior
+
+Calendar IDs bind the provider, official event URL, exact start and exact end.
+The parser and database use matching normalized UTC millisecond timestamps.
+Ordinary feed refreshes retain the same poll. Different dated occurrences or a
+changed event time have separate identities, so old feedback is not transferred
+to a different event occurrence. Votes survive page reloads and sign-ins.
+
+Only current free feed entries expose voting. Generic free-admission events are
+included. Sponsor promotions and pay-what-you-can entries do not expose voting.
+The server action authenticates first, reloads the current eligible calendar
+entry, and supplies authoritative metadata to the database. Clients submit only
+an ID and explicit vote value. The database enforces the URL/time identity,
+expiry, valid values, and the session's `auth.uid()`; no client user ID is accepted.
+
+Calendar ballot references do not create or publish events. Only the official
+feed loader controls which calendar events appear. The private ballot table has
+no direct client read/write grants; only aggregate scores and the current
+account's selection are returned. Historical ballots are retained privately when
+an event expires. Voting cannot keep an expired card or map pin visible.
+
+Clicking a selected arrow removes that vote; selecting the other arrow switches
+it. Saves are confirmed by the server before the UI changes, and pending buttons
+are locked to prevent overlapping clicks. A failed save keeps the last confirmed
+score and selection. Anonymous or expired sessions are prompted to sign in.
+
+## Verification of this restoration
+
+Unit tests cover calendar identity, current-feed validation, authentication and
+command semantics. The in-memory PostgreSQL integration applies the real new
+migration and verifies account privacy, idempotent writes, switching/removal,
+expiry, immutable event-time binding and persistence across transactions.
+Browser fixtures cover both calendar and community buttons, reloads, separate
+accounts, failed saves and the absence of voting on pay-what-you-can cards.
+Fixtures are isolated from production and use synthetic data and accounts.
+
+---
