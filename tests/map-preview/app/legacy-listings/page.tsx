@@ -11,8 +11,9 @@ const listings: FeedListing[] = [
   {id:'fixture-supplies',title:'Fixture notebooks',event:'Fixture supplies pickup',category:'Supplies',location:'Davis Centre, University of Waterloo',date:'Fixture only',description:'Map integration fixture',source:'Fixture',sourceUrl:null,startsAt:'2099-01-01T05:00:00Z',expiresAt:'2099-01-02T05:00:00Z',coordinates:{latitude:43.4722101,longitude:-80.541051}},
 ];
 
-export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string;deals?:string}>}) {
-  const {expireAt,features,voting,account='alice',deals}=await searchParams;
+export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string;deals?:string;room?:string;benefits?:string}>}) {
+  const {expireAt,features,voting,account='alice',deals,room:requestedRoom,benefits}=await searchParams;
+  const room=requestedRoom&&/^[a-z0-9-]{1,80}$/.test(requestedRoom)?requestedRoom:'default';
   // Request-time fixture snapshot; the client receives the same timestamp.
   // eslint-disable-next-line react-hooks/purity
   const asOf=Date.now();
@@ -29,13 +30,20 @@ export default async function Preview({searchParams}:{searchParams:Promise<{expi
     ];
     sponsorOffers=[{id:'fixture-sponsor',title:'Fixture Chef On Call offer',terms:'Fixture discount with a purchase.',conditions:'Synthetic sponsor terms.',position:0,valid_from:null,valid_until:time(24),active:true,verified_at:time(-1),verified_until:time(24)}];
   }
+  if(benefits==='true'){
+    const time=(hours:number)=>new Date(asOf+hours*3600000).toISOString();
+    rows=[
+      {...listings[1],event:'A fixture free event',category:'Free events',title:'Free admission',startsAt:time(1),expiresAt:time(2),pricing:'free',freeEvent:true,freeFood:false},
+      {...listings[0],event:'Z fixture food event',title:'Lunch provided',startsAt:time(3),expiresAt:time(4),pricing:'free',freeFood:true,freeEvent:true},
+    ];
+  }
   if(deals==='live'){
     try{sponsorOffers=JSON.parse(await readFile(resolve(process.cwd(),'tests/map-preview/.sponsor-assets/snapshot.json'),'utf8'));}
     catch{sponsorOffers=[];}
   }
   rows=rows.map(row=>({...row,id:row.id==='fixture-food'?previewCardIds[0]:row.id==='fixture-supplies'?previewCardIds[1]:row.id==='fixture-kosher'?previewCardIds[2]:row.id,pricing:row.pricing??'free'}));
   if(voting==='true')rows=voteFixtureRows;
-  const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account)]));
+  const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account,room)]));
   return <ListingsFeed email="fixture@example.com" listings={rows} asOf={asOf} sponsorOffers={sponsorOffers} voteStates={voteStates}
-    castVoteAction={fixtureVoteAction.bind(null,account)} />;
+    castVoteAction={fixtureVoteAction.bind(null,account,room)} />;
 }

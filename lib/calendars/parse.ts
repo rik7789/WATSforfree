@@ -5,6 +5,7 @@ import type {ListingCoordinates} from '../listings.ts';
 import type {CalendarSource} from './sources.ts';
 import {statedDietaryTags} from '../listing-preferences.ts';
 import {calendarListingId} from './identity.ts';
+import {advertisesFreeFood} from '../listing-tags.ts';
 
 type Row = Record<string,unknown>;
 const object=(v:unknown):Row=>v&&typeof v==='object'&&!Array.isArray(v)?v as Row:{};
@@ -56,7 +57,7 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
   const conditions=pricingConditions(full);
   const explicitlyFree=/^(?:free|no charge|no cost|\$?0(?:\.00)?(?:\s*CAD)?)$/i.test(cost)
     || /\b(?:free (?:admission|entry|event)|admission (?:is )?free)\b/i.test(full);
-  const food=/\bfree\s+(?:(?:hot|fresh|vegan|vegetarian|halal|light)\s+)?(?:food|pizza|coffee|tea|lunch|breakfast|snacks?|meals?|donuts?|timbits|refreshments)\b/i.test(full);
+  const food=advertisesFreeFood(full);
   const merch=/\bfree\s+(?:merch(?:andise)?|swag|t-?shirts?|hoodies|stickers)\b/i.test(full);
   const supplies=/\bfree\s+(?:supplies|stationery|notebooks?|pens|textbooks?|books)\b/i.test(full);
   // A blank cost is not free admission. Paid tickets and ambiguous pricing never
@@ -75,7 +76,7 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
     date:`${eventTime(start)} – ${eventTime(end)} (Toronto)`,startsAt:start,expiresAt:end,
     source:event.organizer,sourceUrl:url.href,coordinates:event.coordinates??null,image:eventImage(event.image,source),
     eligibility:event.eligibility??'',conditions:/while (?:supplies|quantities) last/i.test(full)?'While supplies last.':'',
-    dietaryTags:statedDietaryTags(text),campus:source.id==='laurier'?'laurier':'waterloo',pricing:'free'};
+    dietaryTags:statedDietaryTags(text),campus:source.id==='laurier'?'laurier':'waterloo',pricing:'free',freeFood:food,freeEvent:explicitlyFree};
 }
 
 function wusa(body:string,source:CalendarSource,at:Date) {

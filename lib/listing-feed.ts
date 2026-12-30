@@ -1,10 +1,14 @@
 import { eventTime, type PublicListing } from './community.ts';
 import type { Listing, ListingCoordinates } from './listings.ts';
 import {statedDietaryTags,type DietaryTag} from './listing-preferences.ts';
+import {compareFeedPriority} from './listing-tags.ts';
 
 // Public card data shared by moderated database listings and official calendars.
 export interface FeedListing extends Listing {
   image?: {url:string;alt:string};
+  recurring?: boolean;
+  freeFood?: boolean;
+  freeEvent?: boolean;
   startsAt: string;
   expiresAt: string;
   coordinates: ListingCoordinates | null;
@@ -31,10 +35,13 @@ export function toFeedListing(listing: PublicListing): FeedListing {
     conditions:listing.priceConditions,
     expiresAt:listing.nextEnd,
     startsAt:listing.nextStart,
+    recurring:listing.recurring,
     coordinates:listing.coordinates,
     dietaryTags:statedDietaryTags(`${listing.summary}. ${listing.priceConditions}`),
     campus:listing.campus,
     pricing:listing.pricing==='Free'?'free':'pwyc',
+    freeFood:listing.pricing==='Free'&&listing.category==='food',
+    freeEvent:listing.pricing==='Free'&&/\bfree (?:admission|entry|event)\b|\badmission (?:is )?free\b/i.test(`${listing.title}. ${listing.summary}`),
   };
 }
 
@@ -54,7 +61,11 @@ export function mergeFeedListings(groups: FeedListing[][], now:number) {
     const key=`${listing.sourceUrl?.replace(/\/$/,'')??listing.id}|${listing.startsAt}`;
     const existing=seen.get(key);
     if(!existing)seen.set(key,{...listing});
-    else if(!existing.image&&listing.image)existing.image=listing.image;
+    else{
+      if(!existing.image&&listing.image)existing.image=listing.image;
+      if(listing.freeFood)existing.freeFood=true;
+      if(listing.freeEvent)existing.freeEvent=true;
+    }
   }
-  return [...seen.values()].sort((a,b)=>a.startsAt.localeCompare(b.startsAt)||a.id.localeCompare(b.id));
+  return [...seen.values()].sort((a,b)=>compareFeedPriority(a,b)||a.startsAt.localeCompare(b.startsAt)||a.id.localeCompare(b.id));
 }

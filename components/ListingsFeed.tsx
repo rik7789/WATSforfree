@@ -9,6 +9,8 @@ import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
 import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
 import SponsorSection from "@/components/SponsorSection";
+import RegularPrograms from "@/components/RegularPrograms";
+import {listingBenefitTags} from '@/lib/listing-tags';
 import VoteControl from "@/components/VoteControl";
 import {hasFeedVoting,type VoteSnapshot} from "@/lib/votes";
 import type {VoteResult} from "@/app/actions/votes";
@@ -118,6 +120,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
         </p>
       </section>
 
+      <RegularPrograms asOf={now} />
       <SponsorSection offers={sponsorOffers} embedded />
 
       <section aria-label="Free item listings">
@@ -183,6 +186,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           </label>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-400">Dietary tags reflect organizer-stated options. Confirm ingredients, preparation and allergens with the organizer.</p>
+        <p className="mt-2 text-xs text-amber-200">Repeating listings stay first, then free food, then other listings. Your selected sort applies within each group.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <button type="button" onClick={locate} disabled={locationState==='loading'} className="min-h-11 rounded-full border border-amber-400/40 px-4 py-2 text-amber-200 hover:bg-amber-400/10 disabled:opacity-50">{locationState==='loading'?'Finding location…':'Use my location'}</button>
           {userLocation&&<button type="button" onClick={()=>{setUserLocation(null);setLocationState('idle');changePreference('sort','soonest');}} className="min-h-11 px-2 text-slate-300 underline">Clear location</button>}
@@ -215,12 +219,16 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
               >
                 {listing.image&&<EventImage key={listing.image.url} image={listing.image} />}
                 <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-200">
-                    {listing.category}
+                    {listing.category==='Free events'?'Free event':listing.category}
                   </span>
+                  {listingBenefitTags(listing).filter(tag=>!(tag==='Free event'&&listing.category==='Free events')).map(tag=><span key={tag} className={`rounded-full border px-3 py-1 text-xs font-medium ${tag==='Free food'?'border-emerald-300/30 bg-emerald-300/10 text-emerald-200':'border-sky-300/30 bg-sky-300/10 text-sky-200'}`}>{tag}</span>)}
+                  </div>
                   <span className="text-xs text-slate-400">{listing.date}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2" aria-label="Listing details">
+                  {listing.recurring&&<span className="rounded-full border border-violet-300/30 bg-violet-300/10 px-2.5 py-1 text-xs font-medium text-violet-200">Repeating listing</span>}
                   {listing.campus&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{listing.campus==='waterloo'?'UWaterloo':listing.campus==='laurier'?'Wilfrid Laurier':'Local community'}</span>}
                   {listing.dietaryTags?.map(tag=><span key={tag} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">{dietaryLabel(tag)} options</span>)}
                   {userLocation&&listing.coordinates&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{formatDistance(listingDistance(userLocation,listing.coordinates)!)}</span>}

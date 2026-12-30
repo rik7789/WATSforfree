@@ -12,6 +12,29 @@ by community listing filters, sorting or dietary tags.
 
 ## Listing controls
 
+The first section after the page introduction is **Regular campus programs**,
+above the sponsor and dated-event feed. It contains source-linked references for
+Bomber PWYC meals and Laurier/Luther Weekly Distro. These are regular service
+references rather than invented timed events, so they remain accessible during a
+break and do not produce live map pins or voting controls. Bomber stays labeled
+PWYC. Known closures, eligibility, source-check dates and holiday-hour reminders
+are shown. After a schedule's review date, detailed hours are suppressed until
+rechecked; the official resource link remains. Curated content is maintained in
+`lib/regular-programs.ts`.
+
+Verified repeating listings stay above one-off events, including when sorting by
+time, expiry, name or distance. The chosen sort applies inside each group. Cards
+show a repeating-listing badge; filters, closures and expiry still apply. A recurring
+program is never treated as available during a confirmed closure.
+
+Within recurring and one-off groups, free-food listings take priority over other
+listings for every sort. Cards and map popups can show both **Free food** and
+**Free event** when the organizer confirms both benefits. Admission alone never
+establishes free food. Calendar food tags require an explicit free or complimentary
+food statement; PWYC meals and purchase-required sponsor deals do not qualify.
+An event with both benefits appears in both relevant category filters. Curated
+duplicates can retain verified calendar benefit metadata alongside their own details.
+
 Cards and map pins share search, category, campus, date and price filters. Map
 pins use food, T-shirt, notebook and calendar icons, with a count badge for shared
 venues. Mixed venues retain each category's icon. Popups use the site's purple

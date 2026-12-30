@@ -4,9 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import type { Listing, ListingCoordinates } from "@/lib/listings";
 import {MAP_CATEGORIES,mapCategory,categoryIcon} from '@/lib/map-category';
+import {listingBenefitTags} from '@/lib/listing-tags';
 
 interface MappedListing extends Listing {
   coordinates: ListingCoordinates;
+  pricing?:'free'|'pwyc';
+  freeFood?:boolean;
+  freeEvent?:boolean;
 }
 
 interface ListingsMapProps {
@@ -103,8 +107,14 @@ export default function ListingsMap({
         const badge=document.createElement('span');
         badge.className=`event-map-category event-map-category-${category}`;
         badge.innerHTML=categoryIcon(category);
-        badge.append(document.createTextNode(MAP_CATEGORIES[category].label));
-        item.append(badge);
+        badge.append(document.createTextNode(listing.category==='Free events'?'Free event':MAP_CATEGORIES[category].label));
+        const badges=document.createElement('div');badges.className='event-map-badges';badges.append(badge);
+        for(const label of listingBenefitTags(listing).filter(tag=>!(tag==='Free event'&&listing.category==='Free events'))){
+          const benefit=document.createElement('span');
+          benefit.className=`event-map-category ${label==='Free food'?'event-map-free-food':''}`;
+          benefit.textContent=label;badges.append(benefit);
+        }
+        item.append(badges);
         const title = document.createElement("strong");
         title.className='event-map-title';
         title.textContent = listing.event;
