@@ -80,10 +80,13 @@ test('database and calendar cards expire at the boundary, including Toronto midn
 test('a recurring event advances to its next dated occurrence rather than staying expired on screen',()=>{
   const source=recurring();
   const first=toFeedListing(publicListing(source,now)!);
+  assert.equal(first.recurring,true);
   const after=new Date(first.expiresAt);
   assert.equal(currentFeedListings([first],after.getTime()).length,0);
   const next=toFeedListing(publicListing(source,after)!);
   assert.ok(next.startsAt>first.startsAt);
+  const [oneOff]=parseWusa();
+  assert.equal(mergeFeedListings([[oneOff],[{...next,id:'recurring'}]],now.getTime())[0].id,'recurring');
 });
 
 test('source URL and occurrence deduplicate curated and automatic entries without collapsing separate dates',()=>{

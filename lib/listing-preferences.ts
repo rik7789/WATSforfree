@@ -63,6 +63,8 @@ export function selectFeedListings(rows:FeedListing[],preferences:FeedPreference
     return !query||[row.title,row.category,row.location,row.date,row.event,row.description,row.eligibility,row.conditions,...tags.map(dietaryLabel)].join(' ').toLowerCase().includes(query);
   });
   return filtered.sort((a,b)=>{
+    const recurringFirst=Number(!!b.recurring)-Number(!!a.recurring);
+    if(recurringFirst)return recurringFirst;
     const byTime=Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.id.localeCompare(b.id);
     if(preferences.sort==='ending')return Date.parse(a.expiresAt)-Date.parse(b.expiresAt)||byTime;
     if(preferences.sort==='name')return a.event.localeCompare(b.event)||byTime;

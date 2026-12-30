@@ -183,6 +183,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           </label>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-400">Dietary tags reflect organizer-stated options. Confirm ingredients, preparation and allergens with the organizer.</p>
+        {listings.some(listing=>listing.recurring)&&<p className="mt-2 text-xs text-amber-200">Repeating listings stay at the top. Your selected sort applies within each group.</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <button type="button" onClick={locate} disabled={locationState==='loading'} className="min-h-11 rounded-full border border-amber-400/40 px-4 py-2 text-amber-200 hover:bg-amber-400/10 disabled:opacity-50">{locationState==='loading'?'Finding location…':'Use my location'}</button>
           {userLocation&&<button type="button" onClick={()=>{setUserLocation(null);setLocationState('idle');changePreference('sort','soonest');}} className="min-h-11 px-2 text-slate-300 underline">Clear location</button>}
@@ -221,6 +222,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
                   <span className="text-xs text-slate-400">{listing.date}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2" aria-label="Listing details">
+                  {listing.recurring&&<span className="rounded-full border border-violet-300/30 bg-violet-300/10 px-2.5 py-1 text-xs font-medium text-violet-200">Repeating listing</span>}
                   {listing.campus&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{listing.campus==='waterloo'?'UWaterloo':listing.campus==='laurier'?'Wilfrid Laurier':'Local community'}</span>}
                   {listing.dietaryTags?.map(tag=><span key={tag} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-200">{dietaryLabel(tag)} options</span>)}
                   {userLocation&&listing.coordinates&&<span className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-300">{formatDistance(listingDistance(userLocation,listing.coordinates)!)}</span>}

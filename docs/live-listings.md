@@ -12,6 +12,11 @@ by community listing filters, sorting or dietary tags.
 
 ## Listing controls
 
+Verified repeating listings stay above one-off events, including when sorting by
+time, expiry, name or distance. The chosen sort applies inside each group. Cards
+show a repeating-listing badge; filters, closures and expiry still apply. A recurring
+program is never treated as available during a confirmed closure.
+
 Cards and map pins share search, category, campus, date and price filters. Map
 pins use food, T-shirt, notebook and calendar icons, with a count badge for shared
 venues. Mixed venues retain each category's icon. Popups use the site's purple
