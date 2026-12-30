@@ -3,6 +3,9 @@ export const FRESH_HOURS=30;
 export type SponsorOffer={
   id:string; title:string; terms:string; conditions:string;
   valid_from:string|null; valid_until:string|null; position:number;
+  image_id?:string|null; image_alt?:string;
+  // Source-only metadata; removed before a snapshot is persisted or rendered.
+  image_source?:string;
 };
 export type StoredSponsorOffer=SponsorOffer&{active:boolean;verified_at:string;verified_until:string};
 export type SponsorSnapshot={offers:SponsorOffer[];checkedAt:string};

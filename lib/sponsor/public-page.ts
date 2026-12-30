@@ -51,7 +51,7 @@ export function readPublicCampaign(script:string,at:Date):unknown{
         for(const p of nodes(ast.properties)){
           if(p.type!=='Property'||p.computed||p.method||p.kind!=='init')throw Error('sponsor_renderer_changed');
           const k=node(p.key),name=key(k.name??k.value);
-          if(['code','image','imageAlt'].includes(name))continue;
+          if(name==='code')continue;
           out[name]=evaluate(node(p.value));
         }return out;
       }

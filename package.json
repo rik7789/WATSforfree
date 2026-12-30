@@ -18,6 +18,7 @@
     "test:browser": "playwright test",
     "test:unit": "node --experimental-strip-types --test tests/community.test.ts tests/community-map.test.ts tests/submissions.test.ts tests/votes.test.ts tests/imports.test.ts tests/daily-imports.test.ts tests/sponsor.test.ts tests/candidate-review.test.ts tests/calendar-listings.test.ts tests/listing-preferences.test.ts tests/calendar-votes.test.ts",
     "sponsor:dry-run": "node --experimental-strip-types scripts/sponsor-dry-run.ts",
+    "sponsor:preview": "node --experimental-strip-types scripts/sponsor-preview.ts",
     "test:calendars": "node --experimental-strip-types --test tests/calendar-listings.test.ts"
   },
   "dependencies": {

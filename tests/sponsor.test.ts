@@ -4,8 +4,37 @@ import {parseSponsorPage} from '../lib/sponsor/public-page.ts';
 import {visibleSponsorOffers,reconcileSponsorOffers,validateManualOffers,statedDates,type StoredSponsorOffer,type SponsorSnapshot} from '../lib/sponsor/core.ts';
 import {refreshSponsor,type SponsorStore} from '../lib/sponsor/refresh.ts';
 import {sponsorHTML,sponsorScript,fixtureOffer} from './fixtures/sponsor.ts';
+import {sponsorImage,sponsorImageURL} from '../lib/sponsor/images.ts';
 const at=new Date('2026-12-21T16:00:00Z');
 const parsed=(offers:unknown[])=>parseSponsorPage(sponsorHTML,sponsorScript(offers),at);
+
+test('selected sponsor images preserve alt text and only use official campaign assets',()=>{
+  const offer=parsed([fixtureOffer({image:'/images/student-offers/meal.jpg',imageAlt:'A student meal'})]).offers[0];
+  assert.equal(offer.image_source,'https://chefoncalldelivery.com/images/student-offers/meal.jpg');
+  assert.equal(offer.image_alt,'A student meal');
+  for(const url of ['javascript:alert(1)','https://other.example/photo.jpg','http://chefoncalldelivery.com/images/student-offers/meal.jpg',
+    'https://chefoncalldelivery.com@evil.example/images/student-offers/meal.jpg','/private/meal.jpg'])assert.equal(sponsorImageURL(url),undefined);
+  assert.throws(()=>sponsorImage(Buffer.from('<html>not an image</html>')));
+  assert.throws(()=>sponsorImage(Buffer.alloc(1_500_001)));
+});
+
+test('refresh copies current photos once, persists content IDs, and publishes text if a photo fails',async()=>{
+  const image=sponsorImage(Buffer.from([255,216,255,0,0,0,0,0,0,0,0,0]));
+  const offers=[fixtureOffer({image:'/images/student-offers/meal.jpg',imageAlt:'Meal'}),fixtureOffer({term:'second',image:'/images/student-offers/meal.jpg'})];
+  let saved:SponsorSnapshot|null=null,fetches=0,uploads=0;
+  const store:SponsorStore={claim:async()=>({state:'claimed',runId:'run',lease:'lease'}),
+    finish:async(_run,_lease,snapshot)=>{saved=snapshot;return {state:'finished'};}};
+  const fetcher=async(url:string)=>url.endsWith('.js')?sponsorScript(offers):sponsorHTML;
+  await refreshSponsor(store,fetcher,'test',at,{fetch:async()=>{fetches++;return Buffer.from(image.body_base64,'base64');},
+    save:async(run,lease,copied)=>{assert.equal(run,'run');assert.equal(lease,'lease');assert.deepEqual(copied,image);uploads++;}});
+  assert.equal(fetches,1);assert.equal(uploads,1);
+  const snapshot=saved as SponsorSnapshot|null;
+  assert.equal(snapshot?.offers[0].image_id,image.id);assert.equal(snapshot?.offers[1].image_id,image.id);
+  assert.doesNotMatch(JSON.stringify(snapshot),/image_source|body_base64|SYNTHETIC/);
+  await refreshSponsor(store,fetcher,'test',at,{fetch:async()=>{throw Error('unavailable');},save:async()=>{throw Error('should not upload');}});
+  const fallback=saved as SponsorSnapshot|null;
+  assert.equal(fallback?.offers.length,2);assert.equal(fallback?.offers[0].image_id,null);
+});
 test('only the displayed Waterloo campaign is normalized; codes never enter stored/public fields',()=>{
   const snapshot=parsed([fixtureOffer(),fixtureOffer({term:'second',title:'Fixture second'})]);
   assert.equal(snapshot.offers.length,2);assert.match(snapshot.offers[0].terms,/\$10 purchase/);

@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {wallTime} from '../community.ts';
 import {FRESH_HOURS,type SponsorOffer,type StoredSponsorOffer,type SponsorSnapshot} from './public.ts';
+import {sponsorImageURL} from './images.ts';
 export * from './public.ts';
 
 export const SPONSOR_SCRIPT='https://chefoncalldelivery.com/student-offers.js';
@@ -41,10 +42,13 @@ export function normalizeCampaign(value:unknown,slots:number,at:Date):SponsorSna
     const ends=[commonDates.valid_until,specificDates.valid_until].filter((v):v is string=>!!v).sort();
     const valid_from=starts.at(-1)??null,valid_until=ends[0]??null;
     if(valid_from&&valid_until&&valid_from>=valid_until)throw Error('conflicting_sponsor_dates');
-    return {id:sponsorId(text(offer.term,200)),title,terms:copy,conditions:[channel,shared,fine].filter((s,i,a)=>a.indexOf(s)===i).join(' '),valid_from,valid_until,position:index};
+    const image_source=sponsorImageURL(offer.image);
+    const image_alt=typeof offer.imageAlt==='string'?offer.imageAlt.replace(/<[^>]*>/g,'').trim().slice(0,500):'';
+    return {id:sponsorId(text(offer.term,200)),title,terms:copy,conditions:[channel,shared,fine].filter((s,i,a)=>a.indexOf(s)===i).join(' '),valid_from,valid_until,position:index,
+      ...(image_source?{image_source,image_alt}:{})};
   });
   if(new Set(offers.map(o=>o.id)).size!==offers.length)throw Error('duplicate_sponsor_id');
-  // Never retain a code, image, future campaign, or another market's data.
+  // Only the current market's displayed offers and source images; never codes.
   return {offers:offers.filter(o=>!o.valid_until||Date.parse(o.valid_until)>at.getTime()),checkedAt:at.toISOString()};
 }
 export function validateManualOffers(value:unknown,at=new Date()):SponsorOffer[]{

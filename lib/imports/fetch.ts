@@ -41,22 +41,22 @@ async function get(url:URL,maxBytes:number){
   const addresses=await lookup(url.hostname,{all:true,family:4});
   if(!addresses.length||addresses.some(a=>!publicAddress(a.address)))throw new SourceFailure('private_address');
   const pinned=addresses[0];
-  return new Promise<{body:string;status:number;retryAfter:number;contentType:string}>((resolve,reject)=>{
+  return new Promise<{body:string;bytes:Uint8Array;status:number;retryAfter:number;contentType:string}>((resolve,reject)=>{
     const timer=setTimeout(()=>req.destroy(new SourceFailure('fetch_timeout')),8000);
-    const req=request(url,{family:4,method:'GET',headers:{'User-Agent':'WATSFORFREEBot/1.0','Accept':'text/html, application/ld+json, application/json, text/plain'},
+    const req=request(url,{family:4,method:'GET',headers:{'User-Agent':'WATSFORFREEBot/1.0','Accept':'text/html, application/ld+json, application/json, text/plain, image/jpeg, image/png, image/webp'},
       lookup:(_host,_options,callback)=>callback(null,pinned.address,pinned.family)},res=>{
       const status=res.statusCode??0;
       const retry=Math.max(3600,Math.min(86400,Number(res.headers['retry-after'])||Math.ceil((Date.parse(String(res.headers['retry-after']))-Date.now())/1000)||3600));
       if(status!==200){clearTimeout(timer);res.resume();reject(new SourceFailure(status===429?'rate_limited':status===401||status===403?'access_denied':status>=300&&status<400?'redirect_requires_approval':`http_${status}`,retry));return;}
       const chunks:Buffer[]=[];let size=0;
       res.on('data',(chunk:Buffer)=>{size+=chunk.length;if(size>maxBytes){req.destroy(new SourceFailure('body_too_large'));return;}chunks.push(chunk);});
-      res.on('end',()=>{clearTimeout(timer);resolve({body:Buffer.concat(chunks).toString('utf8'),status,retryAfter:retry,contentType:String(res.headers['content-type']??'')});});
+      res.on('end',()=>{clearTimeout(timer);const bytes=Buffer.concat(chunks);resolve({body:bytes.toString('utf8'),bytes,status,retryAfter:retry,contentType:String(res.headers['content-type']??'')});});
       res.on('error',error=>{clearTimeout(timer);reject(error);});
     });
     req.on('error',error=>{clearTimeout(timer);reject(error instanceof SourceFailure?error:new SourceFailure('network_failure'));});req.end();
   });
 }
-export async function fetchPermittedSource(source:Source){
+async function fetchPermittedResponse(source:Source,maxBytes:number){
   if(!source.enabled||!source.access_approved||!source.permission_note||source.kind==='manual')throw new SourceFailure('manual_or_unapproved');
   canonicalURL(source.url);const url=new URL(source.url);
   const robots=await get(new URL('/robots.txt',url),128000);
@@ -64,5 +64,7 @@ export async function fetchPermittedSource(source:Source){
   if(!robotsAllowed(robots.body,url.pathname+url.search))throw new SourceFailure('robots_denied');
   // Respect a minimum interval between robots and page requests, without retries.
   await new Promise(resolve=>setTimeout(resolve,1100));
-  return (await get(url,1000000)).body;
+  return get(url,maxBytes);
 }
+export async function fetchPermittedSource(source:Source){return (await fetchPermittedResponse(source,1000000)).body;}
+export async function fetchPermittedImage(source:Source,maxBytes:number){return (await fetchPermittedResponse(source,maxBytes)).bytes;}
