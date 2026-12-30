@@ -115,3 +115,28 @@ test('Bomber and Weekly Distro remain pinned above sponsor offers with truthful 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:info.outputPath('regular-programs-mobile.png'),fullPage:true});
 });
+
+test('food events show both benefits and stay ahead of admission-only events in cards and filters',async({page},info)=>{
+  await page.route('https://*.tile.openstreetmap.org/**',route=>route.abort());
+  await page.goto('http://127.0.0.1:3001/legacy-listings?benefits=true');
+  const feed=page.getByRole('region',{name:'Free item listings',exact:true});
+  const cards=feed.locator('article');
+  await expect(cards.first()).toContainText('Z fixture food event');
+  await expect(cards.first().getByText('Free food',{exact:true})).toBeVisible();
+  await expect(cards.first().getByText('Free event',{exact:true})).toBeVisible();
+  await expect(cards.last().getByText('Free food',{exact:true})).toHaveCount(0);
+  await feed.getByRole('combobox',{name:'Sort listings',exact:true}).selectOption('name');
+  await expect(cards.first()).toContainText('Z fixture food event');
+  await feed.getByRole('button',{name:'Free events',exact:true}).click();
+  await expect(cards).toHaveCount(2);
+  await feed.getByRole('button',{name:'Food & drink',exact:true}).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Z fixture food event');
+  await feed.locator('.listing-map-pin-food').click();
+  const popup=feed.locator('.event-map-popup');
+  await expect(popup.getByText('Free food',{exact:true})).toBeVisible();
+  await expect(popup.getByText('Free event',{exact:true})).toBeVisible();
+  await page.setViewportSize({width:390,height:900});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('free-food-tags-mobile.png'),fullPage:true});
+});

@@ -1,6 +1,7 @@
 import {wallTime} from './community.ts';
 import type {FeedListing} from './listing-feed.ts';
 import type {ListingCoordinates} from './listings.ts';
+import {compareFeedPriority,listingBenefitTags,hasFreeFood} from './listing-tags.ts';
 
 export const DIETARY_OPTIONS = [
   {id:'halal',label:'Halal'}, {id:'kosher',label:'Kosher'},
@@ -52,19 +53,20 @@ export function selectFeedListings(rows:FeedListing[],preferences:FeedPreference
   const rangeEnd=wallTime(endDay,'00:00')!.getTime();
   const filtered=rows.filter(row=>{
     if(!Number.isFinite(Date.parse(row.expiresAt))||Date.parse(row.expiresAt)<=now)return false;
-    const food=/food|drink/i.test(row.category),event=row.category==='Free events';
-    if(preferences.category==='food'&&!food||preferences.category==='events'&&!event||preferences.category==='other'&&(food||event))return false;
+    const food=/food|drink/i.test(row.category)||hasFreeFood(row),event=row.freeEvent??row.category==='Free events';
+    const other=!/food|drink/i.test(row.category)&&row.category!=='Free events';
+    if(preferences.category==='food'&&!food||preferences.category==='events'&&!event||preferences.category==='other'&&!other)return false;
     const tags=row.dietaryTags??[];
     if(preferences.dietary==='unspecified'&&tags.length>0)return false;
     if(preferences.dietary!=='all'&&preferences.dietary!=='unspecified'&&!tags.includes(preferences.dietary))return false;
     if(preferences.campus!=='all'&&row.campus!==preferences.campus)return false;
     if(preferences.pricing!=='all'&&row.pricing!==preferences.pricing)return false;
     if(preferences.when!=='all'&&(!Number.isFinite(Date.parse(row.startsAt))||Date.parse(row.startsAt)>=rangeEnd))return false;
-    return !query||[row.title,row.category,row.location,row.date,row.event,row.description,row.eligibility,row.conditions,...tags.map(dietaryLabel)].join(' ').toLowerCase().includes(query);
+    return !query||[row.title,row.category,row.location,row.date,row.event,row.description,row.eligibility,row.conditions,...tags.map(dietaryLabel),...listingBenefitTags(row)].join(' ').toLowerCase().includes(query);
   });
   return filtered.sort((a,b)=>{
-    const recurringFirst=Number(!!b.recurring)-Number(!!a.recurring);
-    if(recurringFirst)return recurringFirst;
+    const priority=compareFeedPriority(a,b);
+    if(priority)return priority;
     const byTime=Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.id.localeCompare(b.id);
     if(preferences.sort==='ending')return Date.parse(a.expiresAt)-Date.parse(b.expiresAt)||byTime;
     if(preferences.sort==='name')return a.event.localeCompare(b.event)||byTime;

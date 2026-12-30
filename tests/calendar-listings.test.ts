@@ -6,6 +6,7 @@ import {refreshDailyListings} from '../lib/calendars/daily.ts';
 import {toFeedListing,currentFeedListings,nextFeedRefresh,mergeFeedListings} from '../lib/listing-feed.ts';
 import {publicListing} from '../lib/community.ts';
 import {fixture,recurring} from './fixtures/community.ts';
+import {listingBenefitTags} from '../lib/listing-tags.ts';
 
 const now=new Date('2026-12-21T16:00:00Z');
 const wusa=CALENDAR_SOURCES[0],laurier=CALENDAR_SOURCES[1],waterloo=CALENDAR_SOURCES[2];
@@ -13,6 +14,19 @@ const rawWusa=(patch:Record<string,unknown>={})=>({id:1,title:'Fixture lunch',de
   url:'https://wusa.ca/event/fixture-lunch/',utc_start_date:'2026-12-21 16:00:00',utc_end_date:'2026-12-21 18:00:00',cost:'',
   cost_details:{values:[]},venue:{venue:'Fixture venue',address:'Fixture address',city:'Waterloo',geo_lat:43.47,geo_lng:-80.54},organizer:[],...patch});
 const parseWusa=(patch:Record<string,unknown>={})=>parseCalendar(JSON.stringify({events:[rawWusa(patch)]}),wusa,now);
+
+test('free food and free admission retain separate benefits on the same calendar event',()=>{
+  const [both]=parseWusa({cost:'Free',description:'Free admission with complimentary pizza.'});
+  assert.deepEqual(listingBenefitTags(both),['Free food','Free event']);
+  const [admission]=parseWusa({cost:'Free',description:'Free admission. No complimentary refreshments.'});
+  assert.equal(admission.freeFood,false);
+  assert.deepEqual(listingBenefitTags(admission),['Free event']);
+  const [food]=parseWusa({description:'Free pizza.'});
+  assert.equal(food.freeFood,true);assert.equal(food.freeEvent,false);
+  assert.deepEqual(listingBenefitTags(food),['Free food']);
+  assert.equal(parseWusa({description:'Free sandwiches, soup and drinks.'})[0].freeFood,true);
+  assert.equal(parseWusa({description:'Free gluten-free snacks.'})[0].freeFood,true);
+});
 
 test('calendar images retain organizer metadata and reject unsafe or unrelated URLs',()=>{
   assert.deepEqual(parseWusa({image:{url:'/wp-content/uploads/lunch.jpg',alt:'Lunch &amp; friends'}})[0].image,
@@ -97,6 +111,10 @@ test('source URL and occurrence deduplicate curated and automatic entries withou
   const merged=mergeFeedListings([[row],[{...row,id:'duplicate',image}]],now.getTime());
   assert.equal(merged[0].id,row.id);assert.deepEqual(merged[0].image,image);
   assert.equal(row.image,undefined);
+  const curated={...row,id:'curated',freeFood:false,freeEvent:false};
+  const [enriched]=mergeFeedListings([[curated],[{...row,freeFood:true,freeEvent:true}]],now.getTime());
+  assert.deepEqual(listingBenefitTags(enriched),['Free food','Free event']);
+  assert.equal(curated.freeFood,false);
 });
 
 test('daily public-calendar refresh works without enabling the optional database importer',async()=>{

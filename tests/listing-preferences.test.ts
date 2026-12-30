@@ -4,6 +4,7 @@ import {DEFAULT_FEED_PREFERENCES,selectFeedListings,statedDietaryTags,listingDis
 import {toFeedListing,type FeedListing} from '../lib/listing-feed.ts';
 import {publicListing} from '../lib/community.ts';
 import {fixture,recurring} from './fixtures/community.ts';
+import {advertisesFreeFood,hasFreeFood,listingBenefitTags} from '../lib/listing-tags.ts';
 
 const now=Date.parse('2026-12-21T16:00:00Z');
 const base=toFeedListing(publicListing(fixture(),new Date(now))!);
@@ -57,4 +58,20 @@ test('verified recurring listings stay first across sorts while filters and expi
   }
   assert.ok(!selectFeedListings([...rows,pinned],{...DEFAULT_FEED_PREFERENCES,campus:'laurier'},now).some(row=>row.id==='repeating'));
   assert.ok(!selectFeedListings([...rows,{...pinned,expiresAt:new Date(now).toISOString()}],DEFAULT_FEED_PREFERENCES,now).some(row=>row.id==='repeating'));
+});
+
+test('free food stays ahead of other events across sorts and belongs in both applicable filters',()=>{
+  const food={...base,id:'food-event',event:'Z lunch',freeFood:true,freeEvent:true,startsAt:'2026-12-22T16:00:00Z',expiresAt:'2026-12-22T18:00:00Z',coordinates:null};
+  const event={...base,id:'event-only',category:'Free events',event:'A event',freeFood:false,freeEvent:true};
+  for(const sort of ['soonest','ending','name','nearest'] as const){
+    assert.equal(selectFeedListings([event,food],{...DEFAULT_FEED_PREFERENCES,sort},now,{latitude:43.47,longitude:-80.54})[0].id,'food-event',sort);
+  }
+  for(const category of ['food','events'] as const){
+    assert.ok(selectFeedListings([event,food],{...DEFAULT_FEED_PREFERENCES,category},now).some(row=>row.id==='food-event'));
+  }
+  assert.equal(hasFreeFood({...food,pricing:'pwyc'}),false);
+  assert.deepEqual(listingBenefitTags({...food,pricing:'pwyc'}),[]);
+  assert.equal(advertisesFreeFood('Complimentary vegan lunch provided.'),true);
+  assert.equal(advertisesFreeFood('Free admission. Complimentary lunch is not available.'),false);
+  assert.equal(advertisesFreeFood('An event about campus life.'),false);
 });

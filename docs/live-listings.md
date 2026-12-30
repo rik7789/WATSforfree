@@ -27,6 +27,14 @@ time, expiry, name or distance. The chosen sort applies inside each group. Cards
 show a repeating-listing badge; filters, closures and expiry still apply. A recurring
 program is never treated as available during a confirmed closure.
 
+Within recurring and one-off groups, free-food listings take priority over other
+listings for every sort. Cards and map popups can show both **Free food** and
+**Free event** when the organizer confirms both benefits. Admission alone never
+establishes free food. Calendar food tags require an explicit free or complimentary
+food statement; PWYC meals and purchase-required sponsor deals do not qualify.
+An event with both benefits appears in both relevant category filters. Curated
+duplicates can retain verified calendar benefit metadata alongside their own details.
+
 Cards and map pins share search, category, campus, date and price filters. Map
 pins use food, T-shirt, notebook and calendar icons, with a count badge for shared
 venues. Mixed venues retain each category's icon. Popups use the site's purple
