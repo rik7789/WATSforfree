@@ -7,10 +7,14 @@ import { signIn, signUp } from "@/app/actions/auth";
 interface AuthFormProps {
   mode: "login" | "signup";
   confirmationFailed?: boolean;
+  compact?: boolean;
+  returnTo?: string;
 }
 
 export default function AuthForm({
   mode,
+  compact = false,
+  returnTo = "/listings",
   confirmationFailed = false,
 }: AuthFormProps) {
   const isSignUp = mode === "signup";
@@ -25,7 +29,7 @@ export default function AuthForm({
   );
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
+    <main className={`flex items-center justify-center px-6 py-16 ${compact ? "" : "min-h-screen"}`}>
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#18093E]/80 p-8 shadow-2xl shadow-black/20 sm:p-10">
         <Link href="/" className="text-sm font-semibold text-amber-400">
           WATsForFree
@@ -40,6 +44,7 @@ export default function AuthForm({
         </p>
 
         <form action={formAction} className="mt-8 space-y-5">
+          <input type="hidden" name="next" value={returnTo}/>
           <div className="space-y-2">
             <label
               htmlFor={isSignUp ? "email" : "identifier"}
@@ -105,7 +110,7 @@ export default function AuthForm({
         <p className="mt-6 text-center text-sm text-slate-400">
           {isSignUp ? "Already have an account?" : "New to WATsForFree?"}{" "}
           <Link
-            href={isSignUp ? "/login" : "/signup"}
+            href={`${isSignUp ? "/login" : "/signup"}?next=${encodeURIComponent(returnTo)}`}
             className="font-medium text-amber-300 hover:text-amber-200"
           >
             {isSignUp ? "Log in" : "Sign up"}

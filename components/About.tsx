@@ -9,17 +9,17 @@ export default function About() {
   return (
     <section className="relative w-full py-24 text-slate-100">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
-        
+
         {/* Section Header */}
         <div className="max-w-3xl mb-16">
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-medium tracking-tighter text-white leading-tight">
-            Built for students who want to eat well and save money.
+            Built for students who want to eat well, save money, and never miss a drop.
           </h2>
         </div>
 
         {/* Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          
+
           {/* Bento Item 1: Large Featured Alert Box */}
           <Card className="md:col-span-2 bg-white/[0.02] border-white/10 hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
             <CardHeader className="p-8 pb-4">
@@ -114,7 +114,7 @@ export default function About() {
                 Crowdsourced & Community-Verified
               </CardTitle>
               <CardDescription className="text-slate-400 text-base font-normal max-w-lg mt-2 leading-relaxed">
-                Live stock updates from students on the ground ensure you only show up when there's food still remaining.
+                Live stock updates from students on the ground ensure you only show up when there&apos;s food still remaining.
               </CardDescription>
             </CardHeader>
           </Card>

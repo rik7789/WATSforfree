@@ -40,7 +40,7 @@ export function Features() {
 
       {/* 2x3 Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        
+
         {/* CARD 1: Real-Time Feed */}
         <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
           <div>
@@ -111,7 +111,7 @@ export function Features() {
               </span>
               <span className="font-mono text-[10px] text-emerald-400">120m away</span>
             </div>
-            
+
             <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden">
               <div className="bg-gradient-to-r from-amber-400 to-amber-200 h-full w-3/4 rounded-full" />
             </div>
@@ -184,7 +184,7 @@ export function Features() {
                 +42 Upvotes
               </span>
             </div>
-            
+
             <div className="flex gap-1.5 pt-1">
               <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-mono">Confirmed by @alex_uw</span>
               <span className="px-2 py-0.5 rounded bg-white/5 text-slate-400 text-[10px] font-mono">1m ago</span>

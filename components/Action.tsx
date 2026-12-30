@@ -7,13 +7,13 @@ export function Action() {
   return (
     <section className="relative w-full max-w-6xl mx-auto px-6 py-16 z-10">
       <div className="relative rounded-3xl bg-gradient-to-b from-[#18093E]/90 to-[#11052C] border border-amber-400/30 p-8 md:p-14 overflow-hidden shadow-2xl">
-        
+
         {/* Subtle background glow effect */}
         <div className="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 -mb-12 -ml-12 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl mx-auto text-center space-y-6">
-          
+
           {/* Main Heading */}
           <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white leading-tight">
             So, what are you waiting for? <br className="hidden sm:inline" />

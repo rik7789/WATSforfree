@@ -15,25 +15,25 @@ const Hero = () => {
         Never pay for campus
         <span className="relative inline-block bg-gradient-to-b from-white via-slate-100 to-slate-400/20 bg-clip-text text-transparent ml-3">
           food again
-          
-          <svg 
-            className="absolute -bottom-3 left-0 w-full h-4 text-amber-400 overflow-visible pointer-events-none" 
-            viewBox="0 0 300 12" 
-            fill="none" 
+
+          <svg
+            className="absolute -bottom-3 left-0 w-full h-4 text-amber-400 overflow-visible pointer-events-none"
+            viewBox="0 0 300 12"
+            fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <path 
-              d="M 2 10 Q 150 2 298 9" 
-              stroke="currentColor" 
-              strokeWidth="3.5" 
-              strokeLinecap="round" 
+            <path
+              d="M 2 10 Q 150 2 298 9"
+              stroke="currentColor"
+              strokeWidth="3.5"
+              strokeLinecap="round"
               className="opacity-90"
             />
-            <path 
-              d="M 8 11 Q 150 4 290 10" 
-              stroke="currentColor" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
+            <path
+              d="M 8 11 Q 150 4 290 10"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
               className="opacity-60"
             />
           </svg>

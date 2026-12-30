@@ -38,7 +38,7 @@ const HowItWorks = () => {
         {steps.map((step, index) => {
           const IconComponent = step.icon
           return (
-            <div 
+            <div
               key={index}
               className="relative p-8 rounded-2xl bg-white/[0.02] border border-white/10 hover:border-amber-400/40 transition-all group flex flex-col justify-between"
             >
@@ -55,7 +55,7 @@ const HowItWorks = () => {
                 <h4 className="text-xl font-medium text-white mb-3">
                   {step.title}
                 </h4>
-                
+
                 <p className="text-slate-400 text-sm leading-relaxed">
                   {step.description}
                 </p>

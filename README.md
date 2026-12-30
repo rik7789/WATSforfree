@@ -37,6 +37,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Supabase authentication
 
+See [Keys and environment setup](docs/environment-setup.md) for where to add values
+locally and on Vercel, what every key does, and which integrations are optional.
+
 Authentication uses Supabase Auth with email and password. Copy `.env.example` to `.env.local` and fill in the project URL, publishable key, and site URL from your Supabase project. In the Supabase dashboard, configure the site URL and add `${NEXT_PUBLIC_SITE_URL}/auth/callback` to the allowed redirect URLs.
 
 Enable email/password sign-in in Supabase Authentication settings. When email confirmation is enabled, new users must confirm the message sent to their inbox before logging in. After successful sign-up or login, users are sent to the protected `/listings` page.
@@ -45,4 +48,4 @@ For the `admin` username login alias, set `SUPABASE_ADMIN_EMAIL` to the email of
 
 To manage registered accounts, open **Authentication > Users** in the Supabase dashboard. The dashboard provides account emails and status; passwords are securely handled by Supabase and are never readable by the app owner. Do not add a Supabase service-role key to this application.
 
-The free-item listings in `data/listings.json` were imported from the supplied Waterloo/Laurier events spreadsheet, including its eligibility, conditions, and verification notes. Past event dates are filtered out each day; recurring events stay visible for future occurrences included in the spreadsheet. The listings page asks for browser location permission to sort map pins by proximity; coordinates are processed in the browser and are not sent to the server. The map uses OpenStreetMap tiles and venue/campus-area pins, while each listing links to Google Maps directions. Audience and age tags are shown only when stated by the organizer. Verify event details and availability with each linked organizer before attending.
+The restored frontend matches the layout from before `feat/event-listings-map` (base commit `86e93b2`). After login, `/listings` shows the original searchable category-filtered cards using `data/listings.json`. The community database, import jobs, moderation routes, and sponsor integration remain in the repository, but the restored listings page does not display the newer community map or sponsor section. Verify dates, eligibility, availability, and conditions with each linked organizer before attending.
