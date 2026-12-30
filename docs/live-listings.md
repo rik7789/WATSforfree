@@ -12,6 +12,16 @@ by community listing filters, sorting or dietary tags.
 
 ## Listing controls
 
+The first section after the page introduction is **Regular campus programs**,
+above the sponsor and dated-event feed. It contains source-linked references for
+Bomber PWYC meals and Laurier/Luther Weekly Distro. These are regular service
+references rather than invented timed events, so they remain accessible during a
+break and do not produce live map pins or voting controls. Bomber stays labeled
+PWYC. Known closures, eligibility, source-check dates and holiday-hour reminders
+are shown. After a schedule's review date, detailed hours are suppressed until
+rechecked; the official resource link remains. Curated content is maintained in
+`lib/regular-programs.ts`.
+
 Verified repeating listings stay above one-off events, including when sorting by
 time, expiry, name or distance. The chosen sort applies inside each group. Cards
 show a repeating-listing badge; filters, closures and expiry still apply. A recurring

@@ -9,6 +9,7 @@ import { signOut } from "@/app/actions/auth";
 import ListingsMap from "@/components/ListingsMap";
 import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
 import SponsorSection from "@/components/SponsorSection";
+import RegularPrograms from "@/components/RegularPrograms";
 import VoteControl from "@/components/VoteControl";
 import {hasFeedVoting,type VoteSnapshot} from "@/lib/votes";
 import type {VoteResult} from "@/app/actions/votes";
@@ -118,6 +119,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
         </p>
       </section>
 
+      <RegularPrograms asOf={now} />
       <SponsorSection offers={sponsorOffers} embedded />
 
       <section aria-label="Free item listings">

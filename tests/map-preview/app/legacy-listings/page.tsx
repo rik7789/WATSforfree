@@ -11,8 +11,9 @@ const listings: FeedListing[] = [
   {id:'fixture-supplies',title:'Fixture notebooks',event:'Fixture supplies pickup',category:'Supplies',location:'Davis Centre, University of Waterloo',date:'Fixture only',description:'Map integration fixture',source:'Fixture',sourceUrl:null,startsAt:'2099-01-01T05:00:00Z',expiresAt:'2099-01-02T05:00:00Z',coordinates:{latitude:43.4722101,longitude:-80.541051}},
 ];
 
-export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string;deals?:string}>}) {
-  const {expireAt,features,voting,account='alice',deals}=await searchParams;
+export default async function Preview({searchParams}:{searchParams:Promise<{expireAt?:string;features?:string;voting?:string;account?:string;deals?:string;room?:string}>}) {
+  const {expireAt,features,voting,account='alice',deals,room:requestedRoom}=await searchParams;
+  const room=requestedRoom&&/^[a-z0-9-]{1,80}$/.test(requestedRoom)?requestedRoom:'default';
   // Request-time fixture snapshot; the client receives the same timestamp.
   // eslint-disable-next-line react-hooks/purity
   const asOf=Date.now();
@@ -35,7 +36,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{expi
   }
   rows=rows.map(row=>({...row,id:row.id==='fixture-food'?previewCardIds[0]:row.id==='fixture-supplies'?previewCardIds[1]:row.id==='fixture-kosher'?previewCardIds[2]:row.id,pricing:row.pricing??'free'}));
   if(voting==='true')rows=voteFixtureRows;
-  const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account)]));
+  const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account,room)]));
   return <ListingsFeed email="fixture@example.com" listings={rows} asOf={asOf} sponsorOffers={sponsorOffers} voteStates={voteStates}
-    castVoteAction={fixtureVoteAction.bind(null,account)} />;
+    castVoteAction={fixtureVoteAction.bind(null,account,room)} />;
 }

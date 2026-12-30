@@ -6,7 +6,7 @@ test.beforeEach(async({page})=>{
 });
 
 test('calendar and community cards save, switch, remove and reload account votes',async({page})=>{
-  const url='http://127.0.0.1:3001/legacy-listings?voting=true&account=';
+  const url=`http://127.0.0.1:3001/legacy-listings?voting=true&room=votes-${Date.now()}&account=`;
   await page.goto(url+'alice');
   const calendar=page.getByRole('region',{name:'Community votes for Fixture calendar lunch',exact:true});
   await calendar.getByRole('button',{name:'Upvote Fixture calendar lunch',exact:true}).click();

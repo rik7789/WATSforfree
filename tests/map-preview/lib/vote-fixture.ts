@@ -14,11 +14,13 @@ export const voteFixtureRows:FeedListing[]=[
 ];
 const globalStore=globalThis as typeof globalThis&{__previewVotes?:Map<string,VoteValue>};
 const votes=globalStore.__previewVotes??=new Map<string,VoteValue>();
-export function fixtureVoteState(id:string,actor:string):VoteSnapshot {
-  return {score:[...votes].filter(([key])=>key.startsWith(id+':')).reduce((sum,[,value])=>sum+value,0),ownVote:votes.get(id+':'+actor)??0,signedIn:actor!=='anonymous'};
+export function fixtureVoteState(id:string,actor:string,room='default'):VoteSnapshot {
+  const prefix=room+':'+id+':';
+  return {score:[...votes].filter(([key])=>key.startsWith(prefix)).reduce((sum,[,value])=>sum+value,0),ownVote:votes.get(prefix+actor)??0,signedIn:actor!=='anonymous'};
 }
-export function writeFixtureVote(id:string,actor:string,value:VoteValue):VoteSnapshot {
+export function writeFixtureVote(id:string,actor:string,value:VoteValue,room='default'):VoteSnapshot {
   if(actor==='failed')throw Error('Synthetic write failure');
-  if(value===0)votes.delete(id+':'+actor);else votes.set(id+':'+actor,value);
-  return fixtureVoteState(id,actor);
+  const key=room+':'+id+':'+actor;
+  if(value===0)votes.delete(key);else votes.set(key,value);
+  return fixtureVoteState(id,actor,room);
 }
