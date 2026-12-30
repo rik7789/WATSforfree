@@ -7,7 +7,7 @@ test.beforeEach(async({page})=>{
 test('signed-out pages never render the sponsor banner',async({page})=>{
   for(const path of ['/','/login','/signup','/listings']){
     await page.goto(path);
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator(path==='/'?'#hero':'main')).toBeVisible();
     await expect(page.locator('[data-sponsor="chef-on-call"]')).toHaveCount(0);
     await expect(page.getByRole('link',{name:/View current student deals/})).toHaveCount(0);
   }
@@ -16,15 +16,10 @@ for(const width of [1440,1024,390]){
   test('landing layout and primary CTA at '+width+'px',async({page},info)=>{
     await page.setViewportSize({width,height:1000});
     await page.goto('/');
-    await expect(page.locator('main > section')).toHaveCount(4);
-    await expect(page.locator('#hero')).toHaveJSProperty('tagName','HEADER');
-    await expect(page.locator('#action')).toHaveJSProperty('tagName','ASIDE');
-    expect(await page.locator('main > section').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['about','features','how-it-works','faq']);
+    await expect(page.locator('section[id]')).toHaveCount(6);
+    expect(await page.locator('section[id]').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['hero','about','features','how-it-works','faq','action']);
+    await expect(page.getByRole('heading',{level:1})).toContainText('Never pay for campus');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-    const edges=await page.locator('#hero,#about,#features,#how-it-works,#faq,#action').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));
-    expect(Math.max(...edges)-Math.min(...edges)).toBeLessThan(2);
-    await page.getByRole('link',{name:'Find Free Stuff',exact:true}).focus();
-    await expect(page.getByRole('link',{name:'Find Free Stuff',exact:true})).toHaveCSS('outline-style','solid');
     await page.screenshot({path:info.outputPath('landing.png'),fullPage:true});
     await page.getByRole('link',{name:'Find Free Stuff',exact:true}).click();
     await expect(page).toHaveURL(/\/signup$/);

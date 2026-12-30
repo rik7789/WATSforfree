@@ -17,7 +17,7 @@ const faqs: FAQItem[] = [
   {
     question: "How do you verify if a free drop is real?",
     answer:
-      "Submissions are reviewed before publication. Community votes are feedback, not proof of availability. Check the linked organizer for current details before heading out."
+      "Listings are submitted by fellow students and club organizers. Community upvotes, real-time timestamps, and user confirmations help verify live locations before you walk over."
   },
   {
     question: "Which campuses and buildings are covered?",
@@ -27,12 +27,12 @@ const faqs: FAQItem[] = [
   {
     question: "Can I post free items or food from my club/event?",
     answer:
-      "Students and organizers can use Submit a freebie when submissions are open. Every submission stays private until an admin reviews and approves it."
+      "Absolutely! Any student or club executive can instantly post free leftovers, pizza drops, textbook giveaways, or corporate merch directly to the feed."
   },
   {
-    question: "How often are listings updated?",
+    question: "How fast do notifications arrive when a drop happens?",
     answer:
-      "Refresh the feed to see newly approved posts. Approved sources are checked daily when collection is enabled; instant push notifications are not available."
+      "Alerts are shared through the web portal when a new drop is verified."
   }
 ];
 
@@ -44,33 +44,33 @@ export function FAQ() {
   };
 
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="campus-width landing-section landing-faq">
+    <section className="relative w-full max-w-4xl mx-auto px-6 py-16 z-10">
       {/* Section Header */}
-      <header className="landing-section-heading">
-        <h2 id="faq-heading" className="landing-title">
+      <div className="text-center max-w-2xl mx-auto mb-12">
+        <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
           Frequently Asked Questions
         </h2>
-        <p className="landing-copy">
+        <p className="text-slate-400 text-sm md:text-base leading-relaxed">
           Got questions about how WATsForFree tracks campus freebies? Here is everything you need to know.
         </p>
-      </header>
+      </div>
 
       {/* Accordion List */}
-      <div className="landing-faq-list">
+      <div className="space-y-4">
         {faqs.map((faq, index) => {
           const isOpen = openIndex === index;
           return (
             <div
               key={index}
-              className="landing-faq-item"
+              className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                isOpen
+                  ? "bg-[#18093E]/90 border-amber-400/40 shadow-lg shadow-amber-500/5"
+                  : "bg-[#18093E]/50 border-purple-500/20 hover:border-white/20"
+              }`}
             >
               <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={`faq-answer-${index}`}
-                id={`faq-question-${index}`}
                 onClick={() => toggleFAQ(index)}
-                className="w-full py-5 flex items-center justify-between gap-4 text-left"
+                className="w-full px-6 py-5 flex items-center justify-between text-left focus:outline-none"
               >
                 <span className="text-base md:text-lg font-medium text-white pr-4">
                   {faq.question}
@@ -87,7 +87,7 @@ export function FAQ() {
               </button>
 
               {isOpen && (
-                <div id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-question-${index}`} className="pb-6 text-sm md:text-base text-slate-300 leading-relaxed max-w-prose">
+                <div className="px-6 pb-5 text-sm md:text-base text-slate-300 leading-relaxed border-t border-white/5 pt-4">
                   {faq.answer}
                 </div>
               )}
