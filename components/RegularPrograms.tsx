@@ -1,5 +1,6 @@
 import {ArrowUpRight,Clock3,MapPin,Repeat2,ShoppingBasket,Utensils} from 'lucide-react';
 import {REGULAR_PROGRAMS,regularProgramStatus} from '@/lib/regular-programs';
+import GoogleMapsButton from '@/components/GoogleMapsButton';
 
 export default function RegularPrograms({asOf}:{asOf:number}){
   return <section aria-labelledby="regular-programs-heading" className="pb-12">
@@ -36,6 +37,7 @@ export default function RegularPrograms({asOf}:{asOf:number}){
           </div>
           {status.fresh&&<p className="mt-4 flex-1 text-sm leading-relaxed text-slate-400">{program.eligibility}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-4">
+            {status.fresh&&<GoogleMapsButton location={program.mapsQuery} title={program.title} />}
             <a href={program.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400">Official program details<ArrowUpRight aria-hidden="true" className="h-4 w-4" /><span className="sr-only"> for {program.title} (opens in a new tab)</span></a>
             {program.supportingUrl&&<a href={program.supportingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs text-slate-400 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-amber-400">Who Distro is for<span className="sr-only"> (opens in a new tab)</span></a>}
           </div>

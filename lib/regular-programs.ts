@@ -8,6 +8,7 @@ export interface RegularProgram {
   cadence:string;
   schedule:string;
   location:string;
+  mapsQuery:string;
   description:string;
   eligibility:string;
   sourceUrl:string;
@@ -23,6 +24,7 @@ export const REGULAR_PROGRAMS:RegularProgram[]=[
     price:'Pay what you can',cadence:'Weekdays',
     schedule:'Monday–Friday from 10:30 a.m., excluding holidays. Meals last until supplies run out.',
     location:'The Bomber, Student Life Centre',
+    mapsQuery:'The Bomber, Student Life Centre, University of Waterloo, Waterloo, Ontario',
     description:'Ready-to-eat meals for students who need food support. Choose the amount you can afford at the self-serve kiosk.',
     eligibility:'For University of Waterloo undergraduates. Bring your WatCard for pickup.',
     sourceUrl:'https://wusa.ca/services/student-supports/pwyc/',
@@ -33,6 +35,7 @@ export const REGULAR_PROGRAMS:RegularProgram[]=[
     id:'weekly-distro',title:'Free Weekly Distro',campus:'Laurier & Luther',kind:'groceries',
     price:'Free',cadence:'Thursdays',schedule:'Thursdays, 12:30–4:30 p.m. Confirm holiday and term-break hours before visiting.',
     location:'Luther, room MLU103, first floor near the elevators',
+    mapsQuery:'Martin Luther University College, Wilfrid Laurier University, Waterloo, Ontario',
     description:'Groceries and essentials from LSPIRG and Luther for Laurier and Luther students experiencing food insecurity.',
     eligibility:'Bring your Laurier OneCard and shopping bags. Donations are optional.',
     sourceUrl:'https://luther.wlu.ca/current-students/student-life/distro.html',

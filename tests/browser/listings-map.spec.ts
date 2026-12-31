@@ -14,6 +14,13 @@ test('restored listings show a map and update its pins with the card filters',as
   await expect(map.getByTitle('Supplies: 1 listing')).toBeVisible();
   await expect(map.locator('.listing-map-pin svg')).toHaveCount(2);
   await expect(cards).toHaveCount(2);
+  const cardMaps=cards.first().getByRole('link',{name:/Open in Google Maps/});
+  await expect(cardMaps).toBeVisible();
+  await expect(cardMaps).toHaveAttribute('href','https://www.google.com/maps/dir/?api=1&destination=43.4713308%2C-80.5454297');
+  await expect(cardMaps).toHaveAttribute('target','_blank');
+  await expect(cardMaps).toHaveAttribute('rel','noopener noreferrer');
+  // A source URL is optional; venue directions remain available without one.
+  await expect(cards.last().getByRole('link',{name:/Open in Google Maps/})).toBeVisible();
   await map.evaluate(node=>node.setAttribute('data-instance','original'));
   await page.getByRole('button',{name:'Food & drink',exact:true}).click();
   await expect(map.locator('.leaflet-marker-icon')).toHaveCount(1);
@@ -24,6 +31,7 @@ test('restored listings show a map and update its pins with the card filters',as
   await expect(map.locator('.leaflet-popup-content-wrapper')).toHaveCSS('background-color','rgb(24, 9, 62)');
   await expect(map.locator('.leaflet-popup').getByRole('link',{name:'Event details',exact:true})).toHaveCSS('background-color','rgb(251, 191, 36)');
   await expect(map.locator('.leaflet-popup').getByRole('link',{name:'Event details',exact:true})).toHaveAttribute('href','https://example.com/coffee');
+  await expect(map.locator('.leaflet-popup').getByRole('link',{name:'Open in Google Maps',exact:true})).toHaveAttribute('href',await cardMaps.getAttribute('href') as string);
   await page.screenshot({path:info.outputPath('styled-map-popup.png'),fullPage:true});
   await page.getByRole('button',{name:'All listings',exact:true}).click();
   await expect(map.locator('.leaflet-marker-icon')).toHaveCount(2);
@@ -47,6 +55,7 @@ test('listings retain the logo, sponsor, dietary controls and location sorting',
   await page.goto('http://127.0.0.1:3001/legacy-listings?features=true');
   const logo=page.getByRole('img',{name:'WATsForFree logo',exact:true});
   await expect(logo).toBeVisible();
+  await expect(page.getByText('Version 2.0',{exact:true})).toBeVisible();
   await expect.poll(()=>logo.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   const sponsor=page.getByRole('region',{name:'Sponsored by Chef On Call',exact:true});
   await expect(sponsor.getByText('Fixture Chef On Call offer',{exact:true})).toBeVisible();
@@ -71,6 +80,7 @@ test('listings retain the logo, sponsor, dietary controls and location sorting',
   await expect(feed.getByRole('combobox',{name:'Sort listings',exact:true})).toHaveValue('nearest');
   await expect(feed.locator('article').first()).toContainText('Fixture kosher lunch');
   await expect(feed.locator('article').last()).toContainText('Fixture PWYC meal');
+  await expect(feed.locator('article').last().getByRole('link',{name:/Open in Google Maps/})).toHaveAttribute('href','https://www.google.com/maps/dir/?api=1&destination=SLC%2C%20University%20of%20Waterloo');
   await expect(feed.locator('article').first()).toContainText('0 m away');
   await expect(sponsor.locator('article')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -106,6 +116,12 @@ test('Bomber and Weekly Distro remain pinned above sponsor offers with truthful 
   await expect(distro).toContainText('Laurier OneCard');
   await expect(programs.locator('article')).toHaveCount(2);
   await expect(bomber.getByRole('link',{name:/Official program details/})).toHaveAttribute('href','https://wusa.ca/services/student-supports/pwyc/');
+  const bomberMaps=bomber.getByRole('link',{name:/Open in Google Maps/});
+  await expect(bomberMaps).toBeVisible();
+  expect(new URL((await bomberMaps.getAttribute('href'))!).searchParams.get('destination')).toBe('The Bomber, Student Life Centre, University of Waterloo, Waterloo, Ontario');
+  const distroMaps=distro.getByRole('link',{name:/Open in Google Maps/});
+  await expect(distroMaps).toBeVisible();
+  expect(new URL((await distroMaps.getAttribute('href'))!).searchParams.get('destination')).toBe('Martin Luther University College, Wilfrid Laurier University, Waterloo, Ontario');
   await expect(programs).toBeVisible();await expect(sponsor).toBeVisible();
   expect(await programs.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('[data-sponsor="chef-on-call"]')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.screenshot({path:info.outputPath('regular-programs-desktop.png'),fullPage:true});

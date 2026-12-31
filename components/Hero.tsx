@@ -1,6 +1,7 @@
 import React from 'react'
 import Link from 'next/link'
 import HowItWorksLink from '@/components/HowItWorksLink'
+import {APP_VERSION} from '@/constants/release'
 
 const Hero = () => {
   return (
@@ -8,7 +9,7 @@ const Hero = () => {
       <div className="inline-flex items-center gap-2 px-3 py-1 mb-8 rounded-full bg-white/[0.05] border border-white/10 text-xs font-medium text-slate-300 hover:border-white/20 transition-all cursor-pointer">
         <span className="text-amber-400">New</span>
         <span className="text-slate-400">|</span>
-        <span>Version 1.0 Released!</span>
+        <span>Version {APP_VERSION} Released!</span>
       </div>
 
       <h1 className="text-5xl md:text-7xl lg:text-8xl font-medium tracking-tighter leading-[1.05] bg-gradient-to-b from-white via-slate-100 to-slate-400/70 bg-clip-text text-transparent">

@@ -3,9 +3,25 @@ import assert from 'node:assert/strict';
 import {mapFixtures} from './fixtures/map.ts';
 import {publicListing,visibleListings,findPublicListing} from '../lib/community.ts';
 import {CAMPUS_BOUNDS,DEFAULT_MAP_FILTERS,mapFeedListings,groupVenues,clusterVenues,listingHref} from '../lib/community-map.ts';
+import {googleMapsUrl} from '../lib/google-maps.ts';
 const now=new Date('2026-12-21T16:00:00Z');
 const raw=mapFixtures(now);
 const rows=visibleListings(raw,now);
+
+test('Google Maps buttons target known coordinates and safely encode venue-only directions',()=>{
+  const mapped=new URL(googleMapsUrl('SLC',{latitude:43.4713308,longitude:-80.5454297})!);
+  assert.equal(mapped.origin,'https://www.google.com');
+  assert.equal(mapped.pathname,'/maps/dir/');
+  assert.equal(mapped.searchParams.get('api'),'1');
+  assert.equal(mapped.searchParams.get('destination'),'43.4713308,-80.5454297');
+  const named=new URL(googleMapsUrl('  Hall A & B, Waterloo  ',null)!);
+  assert.equal(named.searchParams.get('destination'),'Hall A & B, Waterloo');
+  assert.equal([...named.searchParams].length,2);
+  assert.equal(googleMapsUrl(''),null);
+  assert.equal(googleMapsUrl('  ',{latitude:NaN,longitude:0}),null);
+  const fallback=new URL(googleMapsUrl('SLC, Waterloo',{latitude:91,longitude:181})!);
+  assert.equal(fallback.searchParams.get('destination'),'SLC, Waterloo');
+});
 test('default shared filter keeps Free and PWYC food together including upcoming and unknown-location cards',()=>{
   const feed=mapFeedListings(rows,DEFAULT_MAP_FILTERS,now.getTime());
   assert.equal(feed.length,6);
