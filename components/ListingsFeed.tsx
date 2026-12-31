@@ -100,8 +100,8 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           </Link>
           <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200">Version {APP_VERSION}</span>
         </div>
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/submit" className="text-amber-300 underline">Post free food</Link>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/submit" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"><span aria-hidden="true">+</span>Post free food</Link>
           <span className="hidden text-slate-400 sm:inline">{email}</span>
           <form action={signOut}>
             <button
@@ -207,13 +207,9 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
         </div>
 
         <section aria-labelledby="listing-map-heading" className="mt-8">
-          <h2 id="listing-map-heading" className="mb-2 text-xl font-semibold text-white">
+          <h2 id="listing-map-heading" className="mb-4 text-xl font-semibold text-white">
             Campus map
           </h2>
-          <p className="mb-4 text-sm text-slate-400">
-            Pins follow your search, filters and sorting. Locations are approximate;
-            check the organizer&apos;s details before heading out.
-          </p>
           <ListingsMap listings={mappedListings} userLocation={userLocation} />
         </section>
 
