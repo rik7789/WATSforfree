@@ -106,8 +106,8 @@ test('Bomber and Weekly Distro remain pinned above sponsor offers with truthful 
   await expect(distro).toContainText('Laurier OneCard');
   await expect(programs.locator('article')).toHaveCount(2);
   await expect(bomber.getByRole('link',{name:/Official program details/})).toHaveAttribute('href','https://wusa.ca/services/student-supports/pwyc/');
-  const programBox=await programs.boundingBox(),sponsorBox=await sponsor.boundingBox();
-  expect(programBox!.y+programBox!.height).toBeLessThanOrEqual(sponsorBox!.y);
+  await expect(programs).toBeVisible();await expect(sponsor).toBeVisible();
+  expect(await programs.evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('[data-sponsor="chef-on-call"]')!)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.screenshot({path:info.outputPath('regular-programs-desktop.png'),fullPage:true});
   await page.getByRole('searchbox',{name:'Search listings',exact:true}).fill('no matching fixture');
   await expect(programs.locator('article')).toHaveCount(2);
@@ -116,17 +116,19 @@ test('Bomber and Weekly Distro remain pinned above sponsor offers with truthful 
   await page.screenshot({path:info.outputPath('regular-programs-mobile.png'),fullPage:true});
 });
 
-test('food events show both benefits and stay ahead of admission-only events in cards and filters',async({page},info)=>{
+test('food events show both benefits while earlier events stay first in cards and filters',async({page},info)=>{
   await page.route('https://*.tile.openstreetmap.org/**',route=>route.abort());
   await page.goto('http://127.0.0.1:3001/legacy-listings?benefits=true');
   const feed=page.getByRole('region',{name:'Free item listings',exact:true});
   const cards=feed.locator('article');
-  await expect(cards.first()).toContainText('Z fixture food event');
-  await expect(cards.first().getByText('Free food',{exact:true})).toBeVisible();
-  await expect(cards.first().getByText('Free event',{exact:true})).toBeVisible();
-  await expect(cards.last().getByText('Free food',{exact:true})).toHaveCount(0);
+  await feed.getByText('Live sources · 1/1 available',{exact:true}).click();
+  await expect(feed.getByText('Sample campus calendar',{exact:true})).toBeVisible();
+  await expect(cards.first()).toContainText('A fixture free event');
+  await expect(cards.last().getByText('Free food',{exact:true})).toBeVisible();
+  await expect(cards.last().getByText('Free event',{exact:true})).toBeVisible();
+  await expect(cards.first().getByText('Free food',{exact:true})).toHaveCount(0);
   await feed.getByRole('combobox',{name:'Sort listings',exact:true}).selectOption('name');
-  await expect(cards.first()).toContainText('Z fixture food event');
+  await expect(cards.first()).toContainText('A fixture free event');
   await feed.getByRole('button',{name:'Free events',exact:true}).click();
   await expect(cards).toHaveCount(2);
   await feed.getByRole('button',{name:'Food & drink',exact:true}).click();

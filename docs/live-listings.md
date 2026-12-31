@@ -22,16 +22,14 @@ are shown. After a schedule's review date, detailed hours are suppressed until
 rechecked; the official resource link remains. Curated content is maintained in
 `lib/regular-programs.ts`.
 
-Verified repeating listings stay above one-off events, including when sorting by
-time, expiry, name or distance. The chosen sort applies inside each group. Cards
-show a repeating-listing badge; filters, closures and expiry still apply. A recurring
-program is never treated as available during a confirmed closure.
-
-Within recurring and one-off groups, free-food listings take priority over other
-listings for every sort. Cards and map popups can show both **Free food** and
-**Free event** when the organizer confirms both benefits. Admission alone never
-establishes free food. Calendar food tags require an explicit free or complimentary
-food statement; PWYC meals and purchase-required sponsor deals do not qualify.
+The dated-event feed defaults to chronological start time, soonest first. Food
+tags and recurrence metadata do not move a later event ahead of an earlier one.
+The separate regular-program reference section remains pinned above the feed.
+Users can still explicitly select another sort. Cards and map popups can show
+both **Free food** and **Free event** when the organizer confirms both benefits.
+Admission alone never establishes free food. A free event must explicitly offer
+food, complimentary refreshments or included food service for the food badge;
+PWYC meals and purchase-required sponsor deals do not qualify.
 An event with both benefits appears in both relevant category filters. Curated
 duplicates can retain verified calendar benefit metadata alongside their own details.
 
@@ -61,14 +59,27 @@ remain outside voting.
 
 The app reads the following public feeds:
 
-- [WUSA events API](https://wusa.ca/wp-json/tribe/events/v1/events?per_page=100): up to 100 upcoming events per refresh.
+- [WUSA events API](https://wusa.ca/wp-json/tribe/events/v1/events?per_page=100).
 - [Laurier calendar JSON export](https://events.wlu.ca/_data/current-live.json): the export linked from the official events calendar.
 - [Waterloo calendar iCal export](https://uwaterloo.ca/events/events/ical): dated event occurrences from the official calendar.
+- University of Waterloo Renison, student-life and engineering-wellness iCal feeds.
+- [Waterloo Region calendar](https://explorewaterloo.ca/wp-json/tribe/events/v1/events?per_page=100).
+- A robots-permitted public campus-club discovery feed. Cards link to the original
+  organizer's campus page or public social post, use the organizer's name, and do
+  not display directory branding. The Laurier discovery host disallows crawling
+  and is not fetched; Laurier coverage comes from its official calendar.
+
+Paginated feeds are collected through at most six pages per refresh, with partial
+refreshes reported rather than silently treated as complete. There is no seven-card
+cap. Eligible near-term food listings can be enriched from up to twelve first-party
+detail pages per source to recover information absent from calendar summaries.
+All requests respect robots rules. Detail failure preserves independently valid
+feed records. Primary calendar times win over a duplicate discovery reference.
 
 Only events explicitly advertising free food, merchandise, supplies or admission
 are shown. Blank prices alone are not treated as free. Paid tickets, purchases,
 unclear monetary conditions, cancelled events, unconfirmed venues and locations
-outside Waterloo/Kitchener are excluded. Recurrence rules without individually
+outside the supported campus/Waterloo Region area are excluded. Recurrence rules without individually
 dated occurrences are not guessed. Feed format changes fail visibly rather than
 fabricating events. The map uses coordinates provided by a source; listings
 without coordinates still have cards and directions through the source page.
@@ -88,10 +99,15 @@ are added, and event pages are not crawled separately for images.
 
 ## Refresh schedule
 
-Raw public feed responses use Next.js's shared data cache with one-hour
+Raw public feed responses use Next.js's shared data cache with fifteen-minute
 revalidation. The first page visit fetches them; later visits refresh stale feeds.
 No social account, search-provider key, database import token or additional
 subscription is needed for this automatic source refresh.
+
+`GET /api/listings/status` exposes safe source counts, availability, checked time,
+and whether the scheduler secret is configured. It exposes no keys or account
+data. The listing page also has an expandable source-status summary. A failed
+source is distinguishable from a successful source with zero eligible events.
 
 The existing Vercel cron in `vercel.json` calls `GET /api/imports/daily` at
 11:00 UTC every day. To enable that scheduled refresh, set `CRON_SECRET` to a
@@ -118,6 +134,11 @@ returns to focus. A recurring community listing advances to its next eligible
 occurrence on refresh, respecting its recorded exceptions and term end date.
 Database history is retained for moderation rather than destructively deleted.
 
+When a source gives a date/start but omits the end, the card states that the end
+time is unpublished and is removed at the next Toronto midnight. A malformed
+explicit end time is rejected, not guessed. All-day source flags are respected.
+This prevents yesterday's undated-ending events from remaining in the public feed.
+
 Failures are isolated by source. If some calendar sources fail, available sources
 remain visible with a refresh warning. If both the database and all calendars
 fail, the existing retry error page appears. A successful empty feed is distinct
@@ -125,7 +146,8 @@ from a source failure.
 
 ## Verification
 
-`npm run test:calendars` covers all three adapters, paid/ambiguous pricing,
+`npm run test:calendars` covers all adapters, pagination, detail enrichment, safe
+discovery attribution, source failure/robots rules, paid/ambiguous pricing,
 unknown locations, expired records, midnight, DST, deduplication and daily cron
 composition. The browser regression test checks map filtering and removal of
 expired cards and pins from an already-open page. Fixtures use no real accounts.
@@ -135,3 +157,14 @@ events, 42 Laurier events and 0 eligible Waterloo iCal events. Counts naturally
 change as organizers update their calendars; this is not a claim that all local
 events or social posts are covered. No production credentials or database writes
 were used for that check.
+
+`npm run listings:audit` runs the production collector against live public sources
+without database access. The December 30 (Toronto) expanded audit returned 61
+unique eligible events, including 10 with advertised food, from eight source
+configurations. Counts vary as sources publish or expire events. The audit writes
+an ignored report to `test-results/live-listings-audit.json` and checks chronological
+ordering, expiry and the absence of discovery-directory branding in card data.
+
+Existing Supabase projects should apply `202612300010_extended_calendar_votes.sql`
+to enable voting on the additional regional and organizer-post event identities.
+Existing votes and Auth accounts are retained.

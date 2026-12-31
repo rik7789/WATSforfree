@@ -14,6 +14,14 @@ Redeploy after changing hosted variables. If you already entered working Supabas
 values there, keep them; you do not need new keys for this frontend restoration.
 Hosted variables are separate from this checkout's local configuration.
 
+For the current owner-assisted rollout, `test-results/vercel-auto-refresh.env` is
+an ignored local import file containing the matching sponsor token, the sponsor
+enable flag and the cron bearer secret. In Vercel's **Add Environment Variable**
+dialog, use **Import .env**, select that file and choose Production. Existing
+Supabase URL, publishable key and site URL variables are not in the import and
+remain unchanged. Save before redeploying the latest production code. Never
+commit the generated file or replace an already-working cron secret blindly.
+
 ## Required for authentication
 
 ```dotenv

@@ -26,6 +26,8 @@ test('free food and free admission retain separate benefits on the same calendar
   assert.deepEqual(listingBenefitTags(food),['Free food']);
   assert.equal(parseWusa({description:'Free sandwiches, soup and drinks.'})[0].freeFood,true);
   assert.equal(parseWusa({description:'Free gluten-free snacks.'})[0].freeFood,true);
+  assert.equal(parseWusa({title:'Free Essentials for Everyone',description:'Pick up donated winter gear.'})[0].category,'Supplies');
+  assert.equal(parseWusa({description:'Free branded hoodies while supplies last.'})[0].category,'Merch');
 });
 
 test('calendar images retain organizer metadata and reject unsafe or unrelated URLs',()=>{
@@ -100,7 +102,7 @@ test('a recurring event advances to its next dated occurrence rather than stayin
   const next=toFeedListing(publicListing(source,after)!);
   assert.ok(next.startsAt>first.startsAt);
   const [oneOff]=parseWusa();
-  assert.equal(mergeFeedListings([[oneOff],[{...next,id:'recurring'}]],now.getTime())[0].id,'recurring');
+  assert.equal(mergeFeedListings([[oneOff],[{...next,id:'recurring'}]],now.getTime())[0].id,oneOff.id);
 });
 
 test('source URL and occurrence deduplicate curated and automatic entries without collapsing separate dates',()=>{

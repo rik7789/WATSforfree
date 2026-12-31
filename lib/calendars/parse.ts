@@ -32,14 +32,24 @@ function coordinates(latitude:unknown,longitude:unknown):ListingCoordinates|null
     ? {latitude:lat,longitude:lng}:null;
 }
 type Event = {title:unknown;description:unknown;url:unknown;start:unknown;end:unknown;location:unknown;address:unknown;
-  local:boolean;cost:unknown;organizer:string;eligibility?:string;coordinates?:ListingCoordinates|null;cancelled?:boolean;image?:unknown};
+  local:boolean;cost:unknown;organizer:string;eligibility?:string;coordinates?:ListingCoordinates|null;cancelled?:boolean;image?:unknown;endKnown?:boolean;allDay?:boolean};
+
+function endOfDay(start:string){
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(start));
+  return wallTime(new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10),'00:00')?.toISOString()??null;
+}
+
+function campusLocation(place:string){
+  return !/\b(?:online|zoom|toronto|guelph|brantford|milton|london|stratford|ottawa)\b/i.test(place)
+    &&/\b(?:waterloo|kitchener|cambridge|renison|SLC|CIF|PAC|MC|DC|CPH|STC|SCH|E[2-7]|Hagey Hall|Conrad Grebel)\b/i.test(place);
+}
 
 function eventImage(value:unknown,source:CalendarSource):FeedListing['image'] {
   const row=object(value),raw=typeof value==='string'?value:row.url;
   if(typeof raw!=='string'||!raw.trim()||raw.length>2048)return undefined;
   try{
     const url=new URL(raw.replace(/&amp;/g,'&'),source.url);
-    const domain=source.id==='laurier'?'wlu.ca':source.host;
+    const domain=source.provider==='laurier'?'wlu.ca':source.provider==='region'?'explorewaterloo.ca':source.host;
     if(url.protocol!=='https:'||url.username||url.password||url.port
       ||!(url.hostname===domain||url.hostname.endsWith('.'+domain)))return undefined;
     return {url:url.href,alt:calendarText(row.alt)};
@@ -48,18 +58,24 @@ function eventImage(value:unknown,source:CalendarSource):FeedListing['image'] {
 
 function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
   const title=calendarText(event.title),text=calendarText(event.description),venue=calendarText(event.location);
-  const start=instant(event.start),end=instant(event.end),cost=calendarText(event.cost);
+  const start=instant(event.start),publishedEnd=instant(event.end),cost=calendarText(event.cost);
+  if(event.end&&!publishedEnd)return null;
+  const end=event.allDay&&start===publishedEnd&&start?endOfDay(start):publishedEnd??(start?endOfDay(start):null),endKnown=!!publishedEnd&&event.endKnown!==false;
   if(!event.local||event.cancelled||!title||!venue||!start||!end||end<=start||Date.parse(end)<=at.getTime())return null;
   let url:URL;
   try{url=new URL(String(event.url));}catch{return null;}
-  if(url.protocol!=='https:'||url.hostname!==source.host||url.username||url.password)return null;
+  if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+  if(source.provider==='discovery'){
+    if(!/^(?:wusa\.ca|uwaterloo\.ca|events\.wlu\.ca|(?:www\.)?instagram\.com)$/.test(url.hostname))return null;
+  }else if(url.hostname!==source.host)return null;
   const full=`${title}. ${text}`;
   const conditions=pricingConditions(full);
   const explicitlyFree=/^(?:free|no charge|no cost|\$?0(?:\.00)?(?:\s*CAD)?)$/i.test(cost)
     || /\b(?:free (?:admission|entry|event)|admission (?:is )?free)\b/i.test(full);
-  const food=advertisesFreeFood(full);
-  const merch=/\bfree\s+(?:merch(?:andise)?|swag|t-?shirts?|hoodies|stickers)\b/i.test(full);
-  const supplies=/\bfree\s+(?:supplies|stationery|notebooks?|pens|textbooks?|books)\b/i.test(full);
+  const food=advertisesFreeFood(full,explicitlyFree);
+  if(source.provider==='region'&&!explicitlyFree)return null;
+  const merch=/\bfree\s+(?:(?:branded|promotional|winter)\s+)?(?:merch(?:andise)?|swag|t-?shirts?|hoodies|stickers|clothing|coats?|hats?|winter gear)\b/i.test(full);
+  const supplies=/\bfree\s+(?:(?:school|craft)\s+)?(?:supplies|stationery|notebooks?|pens|textbooks?|books|essentials|toiletries|backpacks?)\b/i.test(full);
   // A blank cost is not free admission. Paid tickets and ambiguous pricing never
   // become a free listing just because the description also mentions free food.
   if(!explicitlyFree&&!food&&!merch&&!supplies)return null;
@@ -68,15 +84,16 @@ function listing(event:Event,source:CalendarSource,at:Date):FeedListing|null {
     ||/\b(?:not free|no free)\b|\$\s*\d|\b\d+(?:\.\d{2})?\s*(?:dollars?|CAD)\b/i.test(full))return null;
   url.hash='';
   const category=food?'Food & drink':merch?'Merch':supplies?'Supplies':'Free events';
-  const id=calendarListingId(source.id,url.href,start,end);
+  const provider=url.hostname==='wusa.ca'?'wusa':url.hostname==='uwaterloo.ca'?'waterloo':url.hostname==='events.wlu.ca'?'laurier':source.provider;
+  const id=calendarListingId(provider,url.href,start,end);
   const available=food?'Free food advertised.':merch?'Free merchandise advertised.':supplies?'Free supplies advertised.':'Free admission advertised.';
   return {id,event:title,title:food?'Free food':merch?'Free merch':supplies?'Free supplies':'Free event',category,
     description:available+' Check event details for registration, eligibility and availability.',
     location:[venue,calendarText(event.address)].filter(Boolean).join(', '),
-    date:`${eventTime(start)} – ${eventTime(end)} (Toronto)`,startsAt:start,expiresAt:end,
+    date:event.allDay?`${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',dateStyle:'medium'}).format(new Date(start))} · All day (Toronto)`:!endKnown?`${eventTime(start)} (Toronto) · End time not published`:`${eventTime(start)} – ${eventTime(end)} (Toronto)`,startsAt:start,expiresAt:end,
     source:event.organizer,sourceUrl:url.href,coordinates:event.coordinates??null,image:eventImage(event.image,source),
     eligibility:event.eligibility??'',conditions:/while (?:supplies|quantities) last/i.test(full)?'While supplies last.':'',
-    dietaryTags:statedDietaryTags(text),campus:source.id==='laurier'?'laurier':'waterloo',pricing:'free',freeFood:food,freeEvent:explicitlyFree};
+    dietaryTags:statedDietaryTags(text),campus:source.provider==='laurier'?'laurier':source.provider==='region'?'community':'waterloo',pricing:'free',freeFood:food,freeEvent:explicitlyFree,discovered:source.provider==='discovery'};
 }
 
 function wusa(body:string,source:CalendarSource,at:Date) {
@@ -89,10 +106,10 @@ function wusa(body:string,source:CalendarSource,at:Date) {
     const prices=array(object(row.cost_details).values).map(String);
     return listing({title:row.title,description:row.description,url:row.url,start:utc(row.utc_start_date),end:utc(row.utc_end_date),
       location:venue.venue,address:[venue.address,venue.city,venue.province,venue.zip].map(calendarText).filter(Boolean).join(', '),
-      local:/^(waterloo|kitchener)$/i.test(calendarText(venue.city)),
+      local:(source.provider==='region'?/^(waterloo|kitchener|cambridge|elmira|woolwich|wilmot|wellesley|new hamburg|st[.]? jacobs|north dumfries|baden)$/i:/^(waterloo|kitchener)$/i).test(calendarText(venue.city)),
       cost:prices.some(price=>Number(price)>0)?'Paid':row.cost,
-      organizer:organizers.join(' / ')||'Waterloo Undergraduate Student Association',image:row.image,
-      coordinates:coordinates(venue.geo_lat,venue.geo_lng),cancelled:row.event_status==='cancelled'},source,at);
+      organizer:organizers.join(' / ')||(source.provider==='region'?'Local organizer':'Waterloo Undergraduate Student Association'),image:row.image,
+      coordinates:coordinates(venue.geo_lat,venue.geo_lng),cancelled:['cancelled','canceled'].includes(String(row.event_status)),allDay:row.all_day===true},source,at);
   });
 }
 
@@ -135,12 +152,32 @@ function waterloo(body:string,source:CalendarSource,at:Date) {
     if(fields.has('RRULE'))return null; // Only dated occurrences; never invent recurring exceptions.
     const geo=value('GEO').split(';');
     return listing({title:value('SUMMARY'),description:value('DESCRIPTION'),url:value('URL'),start:time('DTSTART'),end:time('DTEND'),
-      location:value('LOCATION'),address:'',local:/\b(?:waterloo|kitchener)\b/i.test(value('LOCATION')),
+      location:value('LOCATION'),address:'',local:campusLocation(value('LOCATION')),
       cost:'',organizer:'University of Waterloo',image:value('IMAGE')||(/(?:^|;)FMTTYPE=image\//i.test(fields.get('ATTACH')?.params??'')?value('ATTACH'):undefined),coordinates:coordinates(geo[0],geo[1]),cancelled:value('STATUS')==='CANCELLED'},source,at);
   });
 }
 
+function discovery(body:string,source:CalendarSource,at:Date){
+  const data=object(JSON.parse(body));
+  if(!Array.isArray(data.items))throw Error('calendar_format_changed');
+  return data.items.slice(0,500).flatMap(value=>{
+    const row=object(value),location=calendarText(row.location),map=calendarText(row.map_location);
+    const place=location+' '+map;
+    const local=campusLocation(place);
+    if(row.school!=='uwaterloo'||/wat2do/i.test(String(row.title)+' '+String(row.club))||/\b(?:two different|conflicting|inconsistent) times\b/i.test(String(row.description)))return [];
+    return array(row.occurrences).slice(0,100).map(value=>{
+      const occurrence=object(value),start=instant(occurrence.dtstart_utc);
+      if(!start)return null;
+      const publishedEnd=instant(occurrence.dtend_utc);
+      const end=publishedEnd??endOfDay(start);
+      return listing({title:row.title,description:row.description,url:row.source_url,start,end,location,address:map===location?'':map,
+        local,cost:row.price===0?'Free':typeof row.price==='number'&&row.price>0?'Paid':'',organizer:calendarText(row.club)||'Campus organizer',
+        cancelled:row.cancelled===true,endKnown:!!publishedEnd},source,at);
+    });
+  });
+}
+
 export function parseCalendar(body:string,source:CalendarSource,at=new Date()):FeedListing[] {
-  const result=source.id==='wusa'?wusa(body,source,at):source.id==='laurier'?laurier(body,source,at):waterloo(body,source,at);
+  const result=source.format==='tribe'?wusa(body,source,at):source.format==='laurier'?laurier(body,source,at):source.format==='discovery'?discovery(body,source,at):waterloo(body,source,at);
   return result.filter((row):row is FeedListing=>row!==null);
 }

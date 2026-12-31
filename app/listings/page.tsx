@@ -59,6 +59,7 @@ export default async function ListingsPage() {
   const voteStates=await loadFeedVoteStates(listings,true);
   return <ListingsFeed email={user.email ?? ""} listings={listings} asOf={asOf}
     voteStates={voteStates}
+    feedStatus={calendars.status==='fulfilled'?{checkedAt:calendars.value.checkedAt,sources:calendars.value.sources}:undefined}
     sponsorOffers={sponsor.status==='fulfilled'?sponsor.value:[]}
     refreshWarning={calendars.status==='rejected'||calendars.value.sources.some(source=>source.state!=='updated')} />;
 }

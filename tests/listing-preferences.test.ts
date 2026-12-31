@@ -48,23 +48,21 @@ test('database adapter retains dietary statements, campus and pricing for the re
   assert.deepEqual(row.dietaryTags,['vegan']);assert.equal(row.campus,'laurier');assert.equal(row.pricing,'pwyc');
 });
 
-test('verified recurring listings stay first across sorts while filters and expiry still apply',()=>{
+test('recurring metadata is preserved while timed events follow the selected sort and expiry filters',()=>{
   const repeating=toFeedListing(publicListing(recurring({title:'Z repeating meal',campus:'waterloo'}),new Date(now))!);
   assert.equal(repeating.recurring,true);
   const pinned={...repeating,id:'repeating',startsAt:'2026-12-23T16:00:00Z',expiresAt:'2026-12-23T18:00:00Z',coordinates:null};
-  for(const sort of ['soonest','ending','name','nearest'] as const){
-    const result=selectFeedListings([...rows,pinned],{...DEFAULT_FEED_PREFERENCES,sort},now,{latitude:43.473,longitude:-80.529});
-    assert.equal(result[0].id,'repeating',sort);
-  }
+  const result=selectFeedListings([...rows,pinned],DEFAULT_FEED_PREFERENCES,now);
+  assert.equal(result.at(-1)?.id,'repeating');
   assert.ok(!selectFeedListings([...rows,pinned],{...DEFAULT_FEED_PREFERENCES,campus:'laurier'},now).some(row=>row.id==='repeating'));
   assert.ok(!selectFeedListings([...rows,{...pinned,expiresAt:new Date(now).toISOString()}],DEFAULT_FEED_PREFERENCES,now).some(row=>row.id==='repeating'));
 });
 
-test('free food stays ahead of other events across sorts and belongs in both applicable filters',()=>{
+test('earlier events stay ahead of later food events and both benefit filters still apply',()=>{
   const food={...base,id:'food-event',event:'Z lunch',freeFood:true,freeEvent:true,startsAt:'2026-12-22T16:00:00Z',expiresAt:'2026-12-22T18:00:00Z',coordinates:null};
   const event={...base,id:'event-only',category:'Free events',event:'A event',freeFood:false,freeEvent:true};
   for(const sort of ['soonest','ending','name','nearest'] as const){
-    assert.equal(selectFeedListings([event,food],{...DEFAULT_FEED_PREFERENCES,sort},now,{latitude:43.47,longitude:-80.54})[0].id,'food-event',sort);
+    assert.equal(selectFeedListings([event,food],{...DEFAULT_FEED_PREFERENCES,sort},now,{latitude:43.47,longitude:-80.54})[0].id,'event-only',sort);
   }
   for(const category of ['food','events'] as const){
     assert.ok(selectFeedListings([event,food],{...DEFAULT_FEED_PREFERENCES,category},now).some(row=>row.id==='food-event'));

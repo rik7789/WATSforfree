@@ -1,7 +1,7 @@
 import { eventTime, type PublicListing } from './community.ts';
 import type { Listing, ListingCoordinates } from './listings.ts';
 import {statedDietaryTags,type DietaryTag} from './listing-preferences.ts';
-import {compareFeedPriority} from './listing-tags.ts';
+import {compareByStart} from './listing-tags.ts';
 
 // Public card data shared by moderated database listings and official calendars.
 export interface FeedListing extends Listing {
@@ -9,6 +9,7 @@ export interface FeedListing extends Listing {
   recurring?: boolean;
   freeFood?: boolean;
   freeEvent?: boolean;
+  discovered?: boolean;
   startsAt: string;
   expiresAt: string;
   coordinates: ListingCoordinates | null;
@@ -46,7 +47,7 @@ export function toFeedListing(listing: PublicListing): FeedListing {
 }
 
 export function currentFeedListings(listings: FeedListing[], now: number) {
-  return listings.filter(listing => Number.isFinite(Date.parse(listing.expiresAt))
+  return listings.filter(listing => Number.isFinite(Date.parse(listing.startsAt))&&Number.isFinite(Date.parse(listing.expiresAt))
     && Date.parse(listing.expiresAt)>now);
 }
 
@@ -57,7 +58,11 @@ export function nextFeedRefresh(listings: FeedListing[], now: number) {
 
 export function mergeFeedListings(groups: FeedListing[][], now:number) {
   const seen=new Map<string,FeedListing>();
-  for(const listing of currentFeedListings(groups.flat(),now)){
+  const current=currentFeedListings(groups.flat(),now);
+  const day=(row:FeedListing)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.startsAt));
+  const primary=new Set(current.filter(row=>!row.discovered).map(row=>`${row.sourceUrl?.replace(/\/$/,'')}|${day(row)}`));
+  for(const listing of current){
+    if(listing.discovered&&primary.has(`${listing.sourceUrl?.replace(/\/$/,'')}|${day(listing)}`))continue;
     const key=`${listing.sourceUrl?.replace(/\/$/,'')??listing.id}|${listing.startsAt}`;
     const existing=seen.get(key);
     if(!existing)seen.set(key,{...listing});
@@ -67,5 +72,5 @@ export function mergeFeedListings(groups: FeedListing[][], now:number) {
       if(listing.freeEvent)existing.freeEvent=true;
     }
   }
-  return [...seen.values()].sort((a,b)=>compareFeedPriority(a,b)||a.startsAt.localeCompare(b.startsAt)||a.id.localeCompare(b.id));
+  return [...seen.values()].sort(compareByStart);
 }
