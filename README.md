@@ -44,8 +44,8 @@ Authentication uses Supabase Auth with email and password. Copy `.env.example` t
 
 Enable email/password sign-in in Supabase Authentication settings. When email confirmation is enabled, new users must confirm the message sent to their inbox before logging in. After successful sign-up or login, users are sent to the protected `/listings` page.
 
-For the `admin` username login alias, set `SUPABASE_ADMIN_EMAIL` to the email of a dedicated Supabase Auth user and create that user in **Authentication > Users**. Sign in with username `admin` and that account's Supabase password. Use a unique, strong password managed by Supabase; the username alias does not bypass authentication, and no password belongs in app code or environment variables.
+Visitors can post free food at `/submit`; admins review candidates at `/admin` before publication. See [Website food submissions and admin setup](docs/website-food-submissions.md) for the database migration and `npm run setup:admin`. Configure the admin login through server-only environment variables. Supabase uses a separate generated password and enforces the existing admin role.
 
-To manage registered accounts, open **Authentication > Users** in the Supabase dashboard. The dashboard provides account emails and status; passwords are securely handled by Supabase and are never readable by the app owner. Do not add a Supabase service-role key to this application.
+To manage registered accounts, open **Authentication > Users** in the Supabase dashboard. The service-role key is needed only for the explicit one-time admin setup script; remove it after setup. The running website uses the public Supabase key and user sessions.
 
 The restored frontend keeps the earlier landing page and listings styling. After login, `/listings` combines automatically refreshed official campus calendars with verified published Supabase listings. Cards and map pins disappear when an event ends. The static `data/listings.json` file is no longer displayed. See [Automatic listings and expiry](docs/live-listings.md) for sources, refresh behavior and daily cron setup.

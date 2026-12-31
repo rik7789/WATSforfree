@@ -5,6 +5,7 @@ import HowItWorks from "@/components/HowItWorks";
 import Features from "@/components/Features";
 import Action from "@/components/Action";
 import FAQ from "@/components/FAQ";
+import SubmitFreebie from '@/components/SubmitFreebie';
 
 
 export default function Home() {
@@ -16,6 +17,7 @@ export default function Home() {
       <section id="hero" className="w-full pb-16">
         <Hero />
       </section>
+      <SubmitFreebie/>
       <section id="about" className="w-full">
         <About />
       </section>

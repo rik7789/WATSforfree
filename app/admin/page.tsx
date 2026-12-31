@@ -3,7 +3,7 @@ import {requireListingAdmin} from '@/lib/admin-server';
 export const dynamic='force-dynamic';
 export default async function AdminQueue({searchParams}:{searchParams:Promise<{view?:string;page?:string}>}){
   let db;
-  try{db=await requireListingAdmin();}catch{return <main className="p-8"><h1 className="text-2xl">Admin access required</h1><p className="my-4">Sign in with an individually authorized account.</p><Link href="/login" className="text-amber-200 underline">Sign in</Link></main>;}
+  try{db=await requireListingAdmin();}catch{return <main className="p-8"><h1 className="text-2xl">Admin access required</h1><p className="my-4">Sign in with your admin username and password to review listings.</p><Link href="/login" className="text-amber-200 underline">Admin sign in</Link></main>;}
   const {view,page:pageValue}=await searchParams;
   const page=Math.max(0,Math.min(10000,Number.parseInt(pageValue??'0',10)||0));
   const all=view==='all';

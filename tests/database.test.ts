@@ -25,6 +25,44 @@ before(async()=>{
 });
 after(async()=>{await db.close();});
 
+test('website food remains private until admin approval; direct RPC cannot publish or read contacts',async()=>{
+  const admin='79000000-0000-4000-8000-000000000001';
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+86400000));
+  const fields={...submissionFields,start_date:day,end_date:day};
+  try{
+    await db.exec('begin;');
+    await db.query('insert into auth.users(id,email) values($1,$2)',[admin,'website-admin@example.com']);
+    await db.query('insert into public.listing_admins(user_id) values($1)',[admin]);
+    await db.exec('set local role anon;');
+    for(let retry=0;retry<2;retry++)await db.query('select public.submit_website_food($1::jsonb)',[JSON.stringify({...fields,status:'approved',publication_status:'published'})]);
+    await db.exec('savepoint denied_read;');
+    await assert.rejects(()=>db.query('select fields from public.listing_submissions'));
+    await db.exec('rollback to denied_read;');
+    for(const invalid of [{...fields,pricing:'pwyc'},{...fields,category:'merch'},{...fields,requires_purchase:true},{...fields,title:''},{...fields,end_date:'2000-01-01'},{...fields,source_link:'javascript:alert(1)'}]){
+      await db.exec('savepoint invalid_food;');
+      await assert.rejects(()=>db.query('select public.submit_website_food($1::jsonb)',[JSON.stringify(invalid)]));
+      await db.exec('rollback to invalid_food;');
+    }
+    await db.exec('reset role;');
+    const inbox=await db.query<{id:string;status:string;fields:Record<string,unknown>;original_fields:Record<string,unknown>}>('select id,status,fields,original_fields from public.listing_submissions where origin=\'website\'');
+    assert.equal(inbox.rows.length,1);
+    const row=inbox.rows[0];
+    assert.equal(row.status,'pending');
+    assert.equal(row.fields.publication_status,undefined);
+    assert.equal(row.original_fields.private_contact,undefined);
+    assert.equal((await db.query('select id from public.community_listings')).rows.length,0);
+    const form=new FormData();
+    for(const [key,value] of Object.entries(fields))if(typeof value==='string')form.set(key,value);
+    for(const [key,value] of Object.entries({target:'submission',id:row.id,version:'0',action:'approve',confirmed:'on',availability:'unknown'}))form.set(key,value);
+    await db.exec('set local role authenticated;');
+    await db.query("select set_config('request.jwt.claim.sub',$1,true)",[admin]);
+    await processReview(form,async()=>async c=>{await db.query('select public.moderate_listing($1,$2,$3,$4,$5::jsonb,$6,$7)',[c.target,c.id,c.version,c.action,JSON.stringify(c.row),c.note,c.confirmed]);});
+    await db.exec('set local role anon;');
+    const published=await db.query<{title:string}>('select title from public.community_listings');
+    assert.equal(published.rows[0].title,fields.title);
+  }finally{await db.exec('rollback;reset role;');}
+});
+
 test('regional and organizer-post ballot identities keep scoped summaries and reject mismatched hosts',async()=>{
   const starts='2027-01-03T17:00:00.000Z',ends='2027-01-03T19:00:00.000Z';
   for(const [provider,url] of [['region','https://explorewaterloo.ca/event/fixture-only/'],['discovery','https://www.instagram.com/p/fixture-only/']] as const){

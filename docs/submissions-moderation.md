@@ -1,5 +1,9 @@
 # Official submissions and moderation
 
+The direct website submission form and requested admin username setup are now
+documented in [website-food-submissions.md](website-food-submissions.md). The
+Typeform-specific configuration below applies only to the optional webhook.
+
 No external account, form, plan, admin account, production data, or deployment has
 been created/changed by this implementation. Apply and test migrations on a local
 Supabase instance first. The Typeform link stays hidden until explicitly enabled.
