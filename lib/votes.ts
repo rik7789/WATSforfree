@@ -9,7 +9,7 @@ export function hasVoting(listing:Pick<PublicListing,'pricing'|'category'>) {
   return listing.pricing==='Free'&&['food','merch','supplies'].includes(listing.category);
 }
 export function isCalendarVoteId(id:unknown):id is string {
-  return typeof id==='string'&&/^calendar-(?:wusa|laurier|waterloo)-[a-f0-9]{24}$/.test(id);
+  return typeof id==='string'&&/^calendar-(?:wusa|laurier|waterloo|region|discovery)-[a-f0-9]{24}$/.test(id);
 }
 export function isCommunityVoteId(id:unknown):id is string {
   return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);

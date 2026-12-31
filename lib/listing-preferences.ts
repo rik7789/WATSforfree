@@ -1,7 +1,7 @@
 import {wallTime} from './community.ts';
 import type {FeedListing} from './listing-feed.ts';
 import type {ListingCoordinates} from './listings.ts';
-import {compareFeedPriority,listingBenefitTags,hasFreeFood} from './listing-tags.ts';
+import {compareByStart,listingBenefitTags,hasFreeFood} from './listing-tags.ts';
 
 export const DIETARY_OPTIONS = [
   {id:'halal',label:'Halal'}, {id:'kosher',label:'Kosher'},
@@ -65,9 +65,7 @@ export function selectFeedListings(rows:FeedListing[],preferences:FeedPreference
     return !query||[row.title,row.category,row.location,row.date,row.event,row.description,row.eligibility,row.conditions,...tags.map(dietaryLabel),...listingBenefitTags(row)].join(' ').toLowerCase().includes(query);
   });
   return filtered.sort((a,b)=>{
-    const priority=compareFeedPriority(a,b);
-    if(priority)return priority;
-    const byTime=Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.id.localeCompare(b.id);
+    const byTime=compareByStart(a,b);
     if(preferences.sort==='ending')return Date.parse(a.expiresAt)-Date.parse(b.expiresAt)||byTime;
     if(preferences.sort==='name')return a.event.localeCompare(b.event)||byTime;
     if(preferences.sort==='nearest'&&location){

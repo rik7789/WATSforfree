@@ -45,5 +45,6 @@ export default async function Preview({searchParams}:{searchParams:Promise<{expi
   if(voting==='true')rows=voteFixtureRows;
   const voteStates=Object.fromEntries(rows.map(row=>[row.id,fixtureVoteState(row.id,account,room)]));
   return <ListingsFeed email="fixture@example.com" listings={rows} asOf={asOf} sponsorOffers={sponsorOffers} voteStates={voteStates}
+    feedStatus={{checkedAt:new Date(asOf).toISOString(),sources:[{name:'Sample campus calendar',state:'updated',count:rows.length}]}}
     castVoteAction={fixtureVoteAction.bind(null,account,room)} />;
 }

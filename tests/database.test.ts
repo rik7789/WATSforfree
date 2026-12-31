@@ -25,6 +25,20 @@ before(async()=>{
 });
 after(async()=>{await db.close();});
 
+test('regional and organizer-post ballot identities keep scoped summaries and reject mismatched hosts',async()=>{
+  const starts='2027-01-03T17:00:00.000Z',ends='2027-01-03T19:00:00.000Z';
+  for(const [provider,url] of [['region','https://explorewaterloo.ca/event/fixture-only/'],['discovery','https://www.instagram.com/p/fixture-only/']] as const){
+    const id=calendarListingId(provider,url,starts,ends);
+    const valid=await db.query<{ok:boolean}>('select public.calendar_vote_reference_valid($1,$2,$3,$4) as ok',[id,url,starts,ends]);
+    assert.equal(valid.rows[0].ok,true);
+    const mismatch=await db.query<{ok:boolean}>('select public.calendar_vote_reference_valid($1,$2,$3,$4) as ok',[id,'https://wrong.example/event',starts,ends]);
+    assert.equal(mismatch.rows[0].ok,false);
+    await db.exec('begin;set local role anon;');
+    try{const summary=await db.query<{listing_id:string;score:number|string}>('select * from public.calendar_vote_summary($1::text[])',[[id]]);assert.equal(summary.rows[0].listing_id,id);assert.equal(Number(summary.rows[0].score),0);}
+    finally{await db.exec('rollback;reset role;');}
+  }
+});
+
 test('calendar ballots persist in PostgreSQL with private account rows, exact identity binding and expiry checks',async()=>{
   const alice='74000000-0000-4000-8000-000000000001',bob='74000000-0000-4000-8000-000000000002';
   const url='https://events.wlu.ca/2027/jan/vote-fixture.html';

@@ -26,6 +26,7 @@ interface ListingsFeedProps {
   sponsorOffers?: StoredSponsorOffer[];
   voteStates?: Record<string,VoteSnapshot>;
   castVoteAction?: (id:unknown,value:unknown)=>Promise<VoteResult>;
+  feedStatus?:{checkedAt:string;sources:{name:string;state:string;count:number}[]};
 }
 
 const filters = [
@@ -35,7 +36,7 @@ const filters = [
   { id: "events", label: "Free events" },
 ] as const;
 
-export default function ListingsFeed({ email, listings, asOf, refreshWarning=false, sponsorOffers=[], voteStates={}, castVoteAction }: ListingsFeedProps) {
+export default function ListingsFeed({ email, listings, asOf, refreshWarning=false, sponsorOffers=[], voteStates={}, castVoteAction,feedStatus }: ListingsFeedProps) {
   const router = useRouter();
   const [now, setNow] = useState(asOf);
   const [activeFilter, setActiveFilter] =
@@ -124,6 +125,11 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
       <SponsorSection offers={sponsorOffers} embedded />
 
       <section aria-label="Free item listings">
+        {feedStatus&&<details className="mb-5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+          <summary className="cursor-pointer text-amber-200">Live sources · {feedStatus.sources.filter(source=>source.state==='updated').length}/{feedStatus.sources.length} available</summary>
+          <p className="mt-3 text-xs text-slate-400">Checked {new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',dateStyle:'medium',timeStyle:'short'}).format(new Date(feedStatus.checkedAt))} (Toronto). Overlapping events appear only once.</p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">{feedStatus.sources.map(source=><li key={source.name} className="flex flex-wrap justify-between gap-2"><span>{source.name}</span><span className={source.state==='updated'?'text-slate-400':'text-amber-200'}>{source.state==='updated'?`${source.count} eligible`:source.state==='partial'?'Partially refreshed':'Could not refresh'}</span></li>)}</ul>
+        </details>}
         {refreshWarning && <p role="status" className="mb-5 text-sm text-amber-200">Some events could not be refreshed. Please check the event details before heading out.</p>}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2" aria-label="Listing categories">
@@ -186,7 +192,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
           </label>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-400">Dietary tags reflect organizer-stated options. Confirm ingredients, preparation and allergens with the organizer.</p>
-        <p className="mt-2 text-xs text-amber-200">Repeating listings stay first, then free food, then other listings. Your selected sort applies within each group.</p>
+        <p className="mt-2 text-xs text-amber-200">{preferences.sort==='soonest'?'Events are shown soonest first.':'You are viewing a custom sort. Choose Soonest first for chronological order.'}</p>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
           <button type="button" onClick={locate} disabled={locationState==='loading'} className="min-h-11 rounded-full border border-amber-400/40 px-4 py-2 text-amber-200 hover:bg-amber-400/10 disabled:opacity-50">{locationState==='loading'?'Finding location…':'Use my location'}</button>
           {userLocation&&<button type="button" onClick={()=>{setUserLocation(null);setLocationState('idle');changePreference('sort','soonest');}} className="min-h-11 px-2 text-slate-300 underline">Clear location</button>}
