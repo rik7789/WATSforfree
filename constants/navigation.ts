@@ -4,6 +4,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
+    { label: "Post free food", href: "/submit" },
     {
         label: "About Us",
         href: "/#about"

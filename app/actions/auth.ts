@@ -4,6 +4,7 @@ import {listingReturnPath} from "@/lib/votes";
 import { redirect } from "next/navigation";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {adminCredentials} from '@/lib/admin-login';
 
 interface AuthFormState {
   error: string | null;
@@ -40,6 +41,14 @@ function getLoginCredentials(formData: FormData) {
     return null;
   }
 
+  const username=process.env.ADMIN_USERNAME;
+  if(username && identifier.trim()===username){
+    const admin=adminCredentials(identifier,password,
+      process.env.ADMIN_PASSWORD && process.env.SUPABASE_ADMIN_EMAIL && process.env.SUPABASE_ADMIN_PASSWORD
+        ? {username,password:process.env.ADMIN_PASSWORD,email:process.env.SUPABASE_ADMIN_EMAIL,providerPassword:process.env.SUPABASE_ADMIN_PASSWORD}
+        : null);
+    return admin ? {...admin,admin:true} : null;
+  }
   const email =
     identifier.trim().toLowerCase() === "admin"
       ? process.env.SUPABASE_ADMIN_EMAIL
@@ -49,7 +58,7 @@ function getLoginCredentials(formData: FormData) {
     return null;
   }
 
-  return { email, password };
+  return { email, password, admin:false };
 }
 
 export async function signIn(
@@ -70,17 +79,28 @@ export async function signIn(
     return {
       ...emptyState,
       error:
-        "Enter a valid email and password. To use the admin username, configure SUPABASE_ADMIN_EMAIL.",
+        "Email or password is incorrect.",
     };
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword(credentials);
+  const { error } = await supabase.auth.signInWithPassword({email:credentials.email,password:credentials.password});
 
   if (error) {
+    if(error.name==='AuthRetryableFetchError' || error.status===0){
+      return {...emptyState,error:'Unable to connect to sign-in. Please try again shortly.'};
+    }
     return { ...emptyState, error: "Email or password is incorrect." };
   }
 
+  if(credentials.admin){
+    const {data:isAdmin,error:roleError}=await supabase.rpc('is_listing_admin');
+    if(roleError || isAdmin!==true){
+      await supabase.auth.signOut();
+      return {...emptyState,error:'Admin access has not been configured for this account.'};
+    }
+    redirect('/admin');
+  }
   redirect(listingReturnPath(formData.get("next")));
 }
 

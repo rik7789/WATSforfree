@@ -10,6 +10,8 @@ import ListingsMap from "@/components/ListingsMap";
 import {nextFeedRefresh, type FeedListing} from "@/lib/listing-feed";
 import SponsorSection from "@/components/SponsorSection";
 import RegularPrograms from "@/components/RegularPrograms";
+import GoogleMapsButton from "@/components/GoogleMapsButton";
+import {APP_VERSION} from "@/constants/release";
 import {listingBenefitTags} from '@/lib/listing-tags';
 import VoteControl from "@/components/VoteControl";
 import {hasFeedVoting,type VoteSnapshot} from "@/lib/votes";
@@ -91,11 +93,15 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
   return (
     <main className="mx-auto min-h-screen w-full max-w-6xl px-6 pb-16 pt-10">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
-        <Link href="/" aria-label="WATsForFree home" className="inline-flex items-center gap-3 text-xl font-bold text-amber-400">
-          <Image src="/logo.png" alt="WATsForFree logo" width={40} height={40} className="h-10 w-10 object-contain" priority />
-          <span>WAT<span className="font-serif text-slate-300">sForFree</span></span>
-        </Link>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/" aria-label="WATsForFree home" className="inline-flex items-center gap-3 text-xl font-bold text-amber-400">
+            <Image src="/logo.png" alt="WATsForFree logo" width={40} height={40} className="h-10 w-10 object-contain" priority />
+            <span>WAT<span className="font-serif text-slate-300">sForFree</span></span>
+          </Link>
+          <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200">Version {APP_VERSION}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/submit" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"><span aria-hidden="true">+</span>Post free food</Link>
           <span className="hidden text-slate-400 sm:inline">{email}</span>
           <form action={signOut}>
             <button
@@ -201,13 +207,9 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
         </div>
 
         <section aria-labelledby="listing-map-heading" className="mt-8">
-          <h2 id="listing-map-heading" className="mb-2 text-xl font-semibold text-white">
+          <h2 id="listing-map-heading" className="mb-4 text-xl font-semibold text-white">
             Campus map
           </h2>
-          <p className="mb-4 text-sm text-slate-400">
-            Pins follow your search, filters and sorting. Locations are approximate;
-            check the organizer&apos;s details before heading out.
-          </p>
           <ListingsMap listings={mappedListings} userLocation={userLocation} />
         </section>
 
@@ -253,16 +255,19 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
                 <p className="mt-5 border-t border-white/10 pt-4 text-sm text-slate-300">
                   {listing.location}
                 </p>
-                {listing.sourceUrl && (
-                  <a
-                    href={listing.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-4 inline-flex w-fit items-center gap-1 text-sm font-medium text-amber-300 hover:text-amber-200"
-                  >
-                    Event details
-                  </a>
-                )}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <GoogleMapsButton location={listing.location} coordinates={listing.coordinates} title={listing.event} />
+                  {listing.sourceUrl && (
+                    <a
+                      href={listing.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-amber-300 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
+                    >
+                      Event details
+                    </a>
+                  )}
+                </div>
                 {hasFeedVoting(listing,now)&&<VoteControl key={JSON.stringify(voteStates[listing.id])} id={listing.id} title={listing.event} initial={voteStates[listing.id]} castVoteAction={castVoteAction} />}
               </article>
             ))}

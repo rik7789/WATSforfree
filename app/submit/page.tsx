@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import SubmitFreebie from '@/components/SubmitFreebie';
-import {submissionURL} from '@/lib/submission-config';
+import FoodSubmissionForm from '@/components/FoodSubmissionForm';
 export const dynamic='force-dynamic';
-export default function SubmitPage(){return <main className="mx-auto max-w-4xl px-6 py-12"><h1 className="text-3xl font-semibold">Submit a freebie</h1><p className="my-5 text-slate-300">Tell us what is free or Pay what you can, who can claim it, and when and where it is available. Every submission is reviewed before publication; submission does not guarantee approval.</p>{submissionURL()?<SubmitFreebie/>:<p role="status">Submissions are not open yet. Please check back later.</p>}<Link href="/login" className="mt-6 inline-block text-amber-200 underline">Back to listings</Link></main>;}
+export default function SubmitPage(){
+  return <main className="mx-auto max-w-3xl px-6 py-12"><Link href="/" className="text-amber-300">WATsForFree</Link><h1 className="mt-8 text-3xl font-semibold">Post free food</h1><p className="my-5 text-slate-300">Share free food with your community. No account is needed to submit. An admin reviews every listing before it appears on the site.</p><FoodSubmissionForm/><nav className="mt-6 flex gap-6 text-amber-200 underline"><Link href="/listings">Back to listings</Link><Link href="/admin">Admin review</Link></nav></main>;
+}

@@ -5,6 +5,7 @@ import type { LayerGroup, Map as LeafletMap } from "leaflet";
 import type { Listing, ListingCoordinates } from "@/lib/listings";
 import {MAP_CATEGORIES,mapCategory,categoryIcon} from '@/lib/map-category';
 import {listingBenefitTags} from '@/lib/listing-tags';
+import {googleMapsUrl} from '@/lib/google-maps';
 
 interface MappedListing extends Listing {
   coordinates: ListingCoordinates;
@@ -136,7 +137,7 @@ export default function ListingsMap({
         }
 
         const directions = document.createElement("a");
-        directions.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(listing.location)}`;
+        directions.href = googleMapsUrl(listing.location,listing.coordinates)!;
         directions.target = "_blank";
         directions.rel = "noopener noreferrer";
         directions.className = "event-map-directions";
