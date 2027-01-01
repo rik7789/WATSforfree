@@ -1,13 +1,11 @@
 'use client';
-import {useEffect,useState} from 'react';
 import {SPONSOR_URL,visibleSponsorOffers,type StoredSponsorOffer} from '@/lib/sponsor/public';
 import {eventTime} from '@/lib/community';
 import EventImage from '@/components/EventImage';
 
-export default function SponsorSection({offers,embedded=false}:{offers:StoredSponsorOffer[];embedded?:boolean}){
-  const [now,setNow]=useState(()=>Date.now());
-  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60_000);return()=>window.clearInterval(timer);},[]);
-  const visible=visibleSponsorOffers(offers,true,new Date(now));
+export default function SponsorSection({offers,embedded=false,asOf}:{offers:StoredSponsorOffer[];embedded?:boolean;asOf:number}){
+  // Use the feed's shared clock so server rendering and hydration agree.
+  const visible=visibleSponsorOffers(offers,true,new Date(asOf));
   return <section aria-labelledby="sponsor-heading" data-sponsor="chef-on-call" className={embedded?'w-full pb-8':'mx-auto w-full max-w-6xl px-6 pb-4 pt-10'}>
     <div className="border-l-4 border-amber-400 bg-amber-400/5 p-5 sm:p-6">
       <p className="text-xs font-semibold uppercase tracking-widest text-amber-200">Paid sponsorship · Waterloo</p>

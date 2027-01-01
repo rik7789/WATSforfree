@@ -15,5 +15,5 @@ export default async function SponsorPreview({searchParams}:{searchParams:Promis
   const start=new Date(at.getTime()-14*86400000),end=new Date(at.getTime()+14*86400000);
   const localDay=(date:Date)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
   const regular=recurring({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',title:'Fixture recurring meal',starts_at:start.toISOString(),ends_at:end.toISOString(),expires_at:end.toISOString(),last_checked_at:start.toISOString(),recurrence:{frequency:'weekdays',start_date:localDay(start),end_date:localDay(end),start_time:'10:30',end_time:'14:00',excluded_dates:[],closures:[]}});
-  return <><SponsorSection offers={visibleSponsorOffers(next.rows,next.healthy,at)}/><CommunityFeed listings={visibleListings([regular,...mapFixtures()],at)}/></>;
+  return <><SponsorSection offers={visibleSponsorOffers(next.rows,next.healthy,at)} asOf={at.getTime()}/><CommunityFeed listings={visibleListings([regular,...mapFixtures()],at)}/></>;
 }

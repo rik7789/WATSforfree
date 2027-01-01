@@ -29,15 +29,16 @@ export default function HowItWorksLink({
       window.history.pushState(null, "", "#how-it-works");
     }
 
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    section.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
   }
 
   return (
-    <Link
-      href="/#how-it-works"
-      onClick={handleClick}
-      className={className}
-    >
+    <Link href="/#how-it-works" onClick={handleClick} className={className}>
       {children}
     </Link>
   );
