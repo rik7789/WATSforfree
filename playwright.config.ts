@@ -9,7 +9,7 @@ export default defineConfig({
   reporter:'list',
   use:{baseURL:'http://127.0.0.1:3000',browserName:'chromium',channel:process.env.PLAYWRIGHT_CHANNEL||(process.platform==='win32'?'msedge':'chromium'),headless:true,trace:'retain-on-failure'},
   webServer:[
-    {command:'npm run start -- --hostname 127.0.0.1 --port 3000',url:'http://127.0.0.1:3000',reuseExistingServer:false,timeout:120000,env:{NEXT_PUBLIC_SUPABASE_URL:'',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'',TYPEFORM_SUBMISSIONS_ENABLED:'false',IMPORTS_ENABLED:'false',SPONSOR_SYNC_ENABLED:'false'}},
+    {command:'node scripts/browser-test-server.mjs',url:'http://127.0.0.1:3000',reuseExistingServer:false,timeout:120000},
     {command:'npm run preview:map',url:'http://127.0.0.1:3001',reuseExistingServer:false,timeout:120000},
   ],
 });

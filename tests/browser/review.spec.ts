@@ -17,8 +17,8 @@ for(const width of [1440,1024,390]){
     await page.setViewportSize({width,height:1000});
     await page.goto('/');
     await expect(page.locator('section[id]')).toHaveCount(6);
-    expect(await page.locator('section[id]').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['hero','about','features','how-it-works','faq','action']);
-    await expect(page.getByRole('heading',{level:1})).toContainText('Never pay for campus');
+    expect(await page.locator('section[id]').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['hero','features','how-it-works','about','faq','action']);
+    await expect(page.getByRole('heading',{level:1})).toContainText('Free food.');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
     await page.screenshot({path:info.outputPath('landing.png'),fullPage:true});
     await page.getByRole('link',{name:'Find Free Stuff',exact:true}).click();

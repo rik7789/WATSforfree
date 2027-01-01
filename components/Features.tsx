@@ -1,275 +1,184 @@
 "use client";
-
-import React, { useState } from "react";
+import { useState } from "react";
 import {
-  Zap,
-  MapPin,
-  Bell,
-  ShieldCheck,
-  Filter,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Navigation,
+  ArrowRight,
+  ArrowUp,
   Check,
-  TrendingUp,
+  CheckCheck,
+  Clock3,
+  Leaf,
+  MapPin,
+  RefreshCw,
+  SlidersHorizontal,
 } from "lucide-react";
-
-export function Features() {
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [synced, setSynced] = useState(false);
-
-  const filters = [
-    { id: "all", label: "All Drops" },
-    { id: "food", label: "Free Food" },
-    { id: "swag", label: "Merch & Swag" },
-    { id: "tech", label: "Tech & Print" },
-  ];
-
+export default function Features() {
+  const [diet, setDiet] = useState("All options");
   return (
-    <section className="relative w-full max-w-6xl mx-auto px-6 py-12 z-10">
-      {/* Section Header */}
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-4">
-          Everything you need. Zero noise.
-        </h2>
-        <p className="text-slate-400 text-sm md:text-base leading-relaxed">
-          Engineered for UWaterloo and Laurier students to discover, verify, and reach campus perks before supplies run out.
+    <div className="site-container section-space">
+      <div className="section-intro">
+        <div>
+          <p className="eyebrow">LESS SEARCHING. MORE FINDING.</p>
+          <h2>
+            Good finds.
+            <br />
+            Without the group-chat scroll.
+          </h2>
+        </div>
+        <p>
+          One place to see what’s happening, find your way there, and make a
+          little more of campus life.
         </p>
       </div>
-
-      {/* 2x3 Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-        {/* CARD 1: Real-Time Feed */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <Zap className="w-5 h-5" />
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-mono font-medium text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                LIVE UPDATES
-              </span>
-            </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Live Activity Feed</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Instant updates as soon as free food, textbook sales, or corporate swag hit campus buildings.
-            </p>
+      <div className="feature-grid">
+        <article className="feature-panel feature-feed">
+          <div className="feature-heading">
+            <RefreshCw />
+            <span>01 / KEEP UP</span>
           </div>
-
-          {/* Interactive Live Mini List */}
-          <div className="space-y-2.5 pt-4 border-t border-white/10">
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-amber-400" />
+          <h3>
+            A fresh feed.
+            <br />A better study break.
+          </h3>
+          <p>
+            Browse upcoming food, merch, and events together. Listings refresh
+            as you browse and drop out when they end.
+          </p>
+          <div
+            className="feature-feed-preview"
+            aria-label="Example feed updates"
+          >
+            <div className="feature-preview-label">
+              EXAMPLE FEED <span>Illustrative times</span>
+            </div>
+            {[
+              [
+                "12:00",
+                "A slice between classes",
+                "Food & drink",
+                "SLC Great Hall",
+              ],
+              [
+                "12:30",
+                "A tote for your daily haul",
+                "Merch",
+                "Lazaridis Hall",
+              ],
+              [
+                "1:00",
+                "Meet the campus clubs",
+                "Free event",
+                "Student Life Centre",
+              ],
+            ].map(([time, title, category, place]) => (
+              <div key={title} className="feed-demo-row">
+                <span>{time}</span>
                 <div>
-                  <div className="text-xs font-semibold text-slate-200">Free Pizza & Drinks</div>
-                  <div className="text-[11px] text-slate-400">Davis Centre Foyer (DC)</div>
+                  <strong>{title}</strong>
+                  <small>{place}</small>
                 </div>
+                <span>{category}</span>
               </div>
-              <span className="text-[10px] font-mono text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded">2m ago</span>
-            </div>
-
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between opacity-80">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-purple-400" />
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">GitHub T-Shirts & Stickers</div>
-                  <div className="text-[11px] text-slate-400">Lazaridis Hall (LA)</div>
-                </div>
-              </div>
-              <span className="text-[10px] font-mono text-slate-400 bg-white/5 px-2 py-0.5 rounded">14m ago</span>
-            </div>
+            ))}
           </div>
-        </div>
-
-        {/* CARD 2: Precise Location Coordinates */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-mono text-purple-300/70">UW & WLU MAPS</span>
-            </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Verified Location Pins</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Exact room numbers and building coordinates so you never waste time hunting ghosts across campus.
-            </p>
+        </article>
+        <article className="feature-panel feature-location">
+          <div className="feature-heading">
+            <MapPin />
+            <span>02 / FIND YOUR WAY</span>
           </div>
-
-          {/* Interactive Map Visual Mockup */}
-          <div className="p-4 rounded-xl bg-[#11052C] border border-white/10 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-300 font-medium flex items-center gap-1.5">
-                <Navigation className="w-3.5 h-3.5 text-amber-400" />
-                Math & Computer (MC) 3rd Floor
-              </span>
-              <span className="font-mono text-[10px] text-emerald-400">120m away</span>
+          <h3>
+            Less “where is that?”
+            <br />
+            More “see you there.”
+          </h3>
+          <p>
+            Explore campus pins and open directions from a listing. Locations
+            appear when coordinates are available.
+          </p>
+          <div
+            className="feature-map"
+            aria-label="Schematic map preview, not to scale"
+          >
+            <span className="map-street">UNIVERSITY AVENUE</span>
+            <div className="map-park" />
+            <div className="feature-map-pin pin-uw">
+              <MapPin size={18} />
+              <span>UWaterloo</span>
             </div>
-
-            <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden">
-              <div className="bg-gradient-to-r from-amber-400 to-amber-200 h-full w-3/4 rounded-full" />
+            <div className="feature-map-pin pin-wlu">
+              <MapPin size={18} />
+              <span>Laurier</span>
             </div>
-
-            <div className="flex justify-between items-center text-[11px] text-slate-400 pt-1">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-slate-400" />
-                ~3 min walk
-              </span>
-              <span className="text-amber-400 font-mono font-medium">Active Now</span>
-            </div>
+            <div className="map-route" />
+            <small>Illustrative campus view</small>
           </div>
-        </div>
-
-        {/* CARD 3: Smart Push Alerts */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <Bell className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-mono text-purple-300/70">CUSTOM NOTIFS</span>
-            </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Targeted Drop Alerts</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Customize alerts by category or building. Only get pinged for perks you actually care about.
-            </p>
+        </article>
+        <article className="feature-panel feature-diet">
+          <div className="feature-heading">
+            <SlidersHorizontal />
+            <span>03 / MAKE IT YOURS</span>
           </div>
-
-          {/* Notification Stack Preview */}
-          <div className="relative pt-2">
-            <div className="p-3.5 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center gap-3 backdrop-blur-md transform -rotate-1 shadow-lg">
-              <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-xs shrink-0">
-                WFS
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-white">Free Bubble Tea Drop!</div>
-                <div className="text-[11px] text-amber-200/80">SLC Great Hall • 50 cups left</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 4: Community Verification */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-mono text-emerald-400 font-medium">99.4% ACCURACY</span>
-            </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Crowdsourced Verification</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Upvoted and verified by peer students in real-time so expired listings get marked immediately.
-            </p>
-          </div>
-
-          {/* Upvote & Verification Bar */}
-          <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-semibold text-slate-200">Verified Available</span>
-              </div>
-              <span className="text-xs font-mono font-bold text-amber-400 flex items-center gap-1">
-                <TrendingUp className="w-3.5 h-3.5" />
-                +42 Upvotes
-              </span>
-            </div>
-
-            <div className="flex gap-1.5 pt-1">
-              <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-mono">Confirmed by @alex_uw</span>
-              <span className="px-2 py-0.5 rounded bg-white/5 text-slate-400 text-[10px] font-mono">1m ago</span>
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 5: Category Filters */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <Filter className="w-5 h-5" />
-              </div>
-              <span className="text-xs font-mono text-purple-300/70">SMART FILTERS</span>
-            </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Instant Categorization</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Filter instantly between dietary preferences, tech gear, study snacks, or free event passes.
-            </p>
-          </div>
-
-          {/* Interactive Tag Filter Bar */}
-          <div className="flex flex-wrap gap-2 pt-2">
-            {filters.map((filter) => (
+          <h3>Your campus. Your kind of find.</h3>
+          <p>
+            Narrow the feed by campus, date, price, or organizer-stated dietary
+            options.
+          </p>
+          <div className="diet-demo" aria-label="Demo dietary filters">
+            {["All options", "Vegetarian", "Halal"].map((option) => (
               <button
-                key={filter.id}
-                onClick={() => setActiveFilter(filter.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  activeFilter === filter.id
-                    ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20"
-                    : "bg-white/[0.05] text-slate-300 hover:bg-white/10 border border-white/10"
-                }`}
+                key={option}
+                onClick={() => setDiet(option)}
+                aria-pressed={diet === option}
               >
-                {filter.label}
+                {diet === option ? <Check size={14} /> : <Leaf size={14} />}{" "}
+                {option}
               </button>
             ))}
           </div>
-        </div>
-
-        {/* CARD 6: Schedule Sync */}
-        <div className="p-6 rounded-2xl bg-[#18093E]/70 border border-purple-500/20 backdrop-blur-xl hover:border-amber-400/40 transition-all flex flex-col justify-between group shadow-xl">
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <Calendar className="w-5 h-5" />
+          <div className="diet-result" role="status">
+            <span className="diet-dot" />
+            {diet === "All options"
+              ? "Showing all example food listings"
+              : `${diet} option selected in this demo`}
+            <ArrowRight size={16} />
+          </div>
+          <small>
+            Always confirm ingredients and allergens with the organizer.
+          </small>
+        </article>
+        <article className="feature-panel feature-trust">
+          <div className="feature-heading">
+            <CheckCheck />
+            <span>04 / SHARE THE GOOD</span>
+          </div>
+          <h3>A community with good taste.</h3>
+          <p>
+            Share free food for admin review. Community votes add another signal
+            when you’re deciding what to check out.
+          </p>
+          <div className="review-demo">
+            <div>
+              <span className="review-check">
+                <Check size={20} />
+              </span>
+              <div>
+                <strong>Reviewed before it reaches the feed</strong>
+                <small>Community submissions need admin approval.</small>
               </div>
-              <span className="text-xs font-mono text-purple-300/70">TIMETABLE FIT</span>
             </div>
-
-            <h3 className="text-xl font-semibold text-white mb-2">Between-Class Timing</h3>
-            <p className="text-slate-400 text-sm leading-relaxed mb-6">
-              Find giveaways happening right along your walking route between Waterloo Math lectures and Laurier Business classes.
-            </p>
+            <div className="review-footer">
+              <span>
+                <ArrowUp size={13} />
+                Community voting
+              </span>
+              <span>
+                <Clock3 size={13} />
+                Time-aware listings
+              </span>
+            </div>
           </div>
-
-          {/* Interactive Calendar Sync Button */}
-          <div className="pt-2">
-            <button
-              onClick={() => setSynced(!synced)}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border transition-all ${
-                synced
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
-                  : "bg-white/[0.05] border-white/10 text-white hover:bg-white/10 hover:border-white/20"
-              }`}
-            >
-              {synced ? (
-                <>
-                  <Check className="w-4 h-4 text-emerald-400" />
-                  Synced with Class Schedule
-                </>
-              ) : (
-                <>
-                  <Calendar className="w-4 h-4 text-amber-400" />
-                  Sync Class Timetable
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
+        </article>
       </div>
-    </section>
+    </div>
   );
 }
-
-export default Features;

@@ -128,7 +128,7 @@ export default function ListingsFeed({ email, listings, asOf, refreshWarning=fal
       </section>
 
       <RegularPrograms asOf={now} />
-      <SponsorSection offers={sponsorOffers} embedded />
+      <SponsorSection offers={sponsorOffers} embedded asOf={now} />
 
       <section aria-label="Free item listings">
         {feedStatus&&<details className="mb-5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
